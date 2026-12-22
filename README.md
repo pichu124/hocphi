@@ -33,6 +33,10 @@ docker compose exec app node server/quan-tri.js tao chutruong "Họ Tên" chu_tr
 
 Không mở thẳng cổng 3000 ra Internet: mật khẩu sẽ đi qua mạng không mã hóa. Biến môi trường: `PORT` (3000), `HOST` (127.0.0.1), `DU_LIEU` (thư mục dữ liệu, mặc định `du-lieu/`).
 
+### Bản xem thử trên GitHub Pages
+
+`ban-thu/tao.js` tạo trang tĩnh, workflow `.github/workflows/ban-thu.yml` đưa lên `https://pichu124.github.io/hocphi/` mỗi lần push. Bật một lần: Settings → Pages → Source: **GitHub Actions**. Bản này **không có đăng nhập, phân quyền, nhật ký**; dữ liệu chỉ nằm trong trình duyệt của từng máy. Không dùng thay bản máy chủ.
+
 ## 3. Cấu trúc
 
 ```
