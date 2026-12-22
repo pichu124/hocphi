@@ -40,7 +40,7 @@ server/index.js        Máy chủ web và API
 server/kho.js          SQLite, phân quyền, nhật ký, phiên đăng nhập
 server/quan-tri.js     Lệnh quản trị (tài khoản, nạp/xuất, nhật ký, sao lưu)
 server/cai-dat-mau.js  Cài đặt ban đầu theo quy tắc 2026-2027
-web/engine.js          BỘ MÁY TÍNH PHÍ, giữ nguyên bản gốc
+web/engine.js          BỘ MÁY TÍNH PHÍ
 web/app.js             Toàn bộ màn hình
 web/kho-du-lieu.js     Nối app.js với máy chủ
 web/lib/               Thư viện Excel, PDF, phông chữ (không tải từ Internet)
@@ -59,11 +59,11 @@ Dữ liệu là các **tài liệu JSON** đặt theo đường dẫn. Mỗi cơ
 | Đường dẫn | Nội dung | Khóa (id) |
 |---|---|---|
 | `cfg/{coSo}` | Cài đặt của cơ sở: năm học, đơn giá (`coSo.{cs}.tienAn, dgNgay, pttMoi, hlMoi`), `PTT_Cu/HL_Cu/PTT_Thang/HL_Thang`, `chinhSach[]` (gói 3/6/12 tháng: % giảm, trần, số ưu đãi tối đa), `dmUuDai[]` (danh mục ưu đãi + số QĐ), `chuongTrinh[]`, `ngayLe[]`, `hangHoa[]` (đồng phục), phí trông muộn `TM*`, mã MISA `M_*`, làm tròn `LamTron` | 1 tài liệu / cơ sở |
-| `cs/{coSo}/hs/{maHS}` | Hồ sơ + học phí từng bé: `ma, ten, lop, ngaySinh, nhapHoc, raTruong, trangThai` (Đang học / Bảo lưu / Nghỉ học), `blTu/blDen`, `hpGoc, ky` (kỳ đóng 1/3/6/12), `uuDai[]` (mã, %, từ–đến, số QĐ, ngày ký, người duyệt, ghi chú), `qdKhac[]`, trần riêng `capChung/nChung/capDB/nDB`, `hpCoDinh`, `xeBus`, số dư đầu kỳ `hpDenDau, soDuDau, soDuNote`, thông tin hóa đơn `maKH, tenKH, diaChi, sdt` | mã học sinh |
-| `cs/{coSo}/kythu/{id}` | Kỳ thu: `ten, dau, cuoi, hanNop, truocTu/truocDen` (quý trước để hoàn bán trú), `trangThai` (nhap/chot), `daXuat{maHS:{tien,ngay,lan}}` (đã gửi biểu phí lần mấy, số bao nhiêu) | `K202701`… |
+| `cs/{coSo}/hs/{maHS}` | Hồ sơ + học phí từng bé: `ma, ten, lop, ngaySinh, nhapHoc, raTruong, trangThai` (Đang học / Bảo lưu / Nghỉ học), `blTu/blDen`, `hpGoc, ky` (kỳ đóng 1/3/6/12), `uuDai[]` (mã, %, từ–đến, số QĐ, ngày ký, người duyệt, ghi chú), `qdKhac[]`, trần riêng `capChung/nChung/capDB/nDB`, `hpCoDinh`, `xeBus, busTu, busDen` (đi xe từ–đến), số dư đầu kỳ `hpDenDau, soDuDau, soDuNote`, thông tin hóa đơn `maKH, tenKH, diaChi, sdt` | mã học sinh |
+| `cs/{coSo}/kythu/{id}` | Kỳ thu: `ten, dau, cuoi, hanNop, truocTu/truocDen` (quý trước để hoàn bán trú), `trangThai` (nhap/chot), `loai: 'thang'` nếu là kỳ tháng (id `T202702`), `daXuat{maHS:{tien,ngay,lan}}` (đã gửi biểu phí lần mấy, số bao nhiêu) | `K202701`… |
 | `cs/{coSo}/kyhs/{kyId}__{maHS}` | **Biểu phí đã chốt** của 1 bé trong 1 kỳ (ảnh chụp cố định kết quả `billing`, kèm `noTruoc, ngayChot`). Sau khi chốt, sửa hồ sơ không làm đổi số kỳ này | |
 | `cs/{coSo}/sothu/{id}` | Khoản đã thu: `ngay, ma, tien, hinhThuc, kyId` (`'DAU'` = trả nợ đầu kỳ), `note, nguon` | |
-| `cs/{coSo}/tienan/{maHS}` | Sổ ăn: `months{'YYYY-MM': {cp, kp, note}}` (ngày nghỉ có phép / không phép) | mã học sinh |
+| `cs/{coSo}/tienan/{maHS}` | Sổ ăn: `months{'YYYY-MM': {cp, kp, an, note}}` (ngày nghỉ có phép / không phép / ăn thực tế) | mã học sinh |
 | `cs/{coSo}/phatsinh/{kyId}__{maHS}` | Phát sinh trong kỳ: trông muộn, nộp muộn, điều chỉnh PTT/HL, hoàn khác… | |
 | `cs/{coSo}/dongphuc/{id}` | Đồng phục đã giao: `ngay, ma, hh, ten, dvt, sl, gia, kyId` | |
 | `cs/{coSo}/lichsu/{id}` | Ngày "đã đóng HP đến" chuyển từ file Excel cũ (`ma, den`) | |

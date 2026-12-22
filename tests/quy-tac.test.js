@@ -41,3 +41,41 @@ test('2.2 kỳ đóng lệch quý và năm cuối', () => {
   assert.deepEqual([HP.toS(b.J), HP.toS(b.N), b.O], ['2027-02-01', '2027-06-30', 5]);
   assert.equal(tinh('HK', 'Q1', { ky: 12, ngaySinh: '2021-03-01' }).O, 6);
 });
+// ---- Quyết định 22/12/2026 ----
+test('đóng theo tháng: kỳ quý thu tháng đầu, kỳ tháng chỉ thu học phí', () => {
+  assert.equal(tinh('HK', 'Q1', { ky: 1, den: '2026-12-31' }).hp, 10500000);
+  const thang = (h, den) => HP.billing(HP.ctx(mau('HK'), 'HK', { id: 'T', loai: 'thang', dau: '2027-02-01', cuoi: '2027-02-28' }), { ma: 'X', trangThai: 'Đang học', ngaySinh: '2023-03-01', hpGoc: 10500000, xeBus: 3000000, nhapHoc: '2025-09-01', ...h }, { lichsu: [{ ma: 'X', den }] });
+  const b = thang({ ky: 1 }, '2027-01-31');
+  assert.deepEqual([b.hp, b.banTru, b.bus, b.ptt, b.hoanBT, b.phaiNop, HP.toS(b.N)], [10500000, 0, 0, 0, 0, 10500000, '2027-02-28']);
+  assert.equal(thang({ ky: 3 }, '2027-01-31').phaiNop, 0);
+  assert.equal(thang({ ky: 1, nhapHoc: '2027-01-15' }, '2027-01-31').phaiNop, 10500000);
+});
+test('xe buýt: thu cả quý theo tháng có đi, quý sau quyết toán', () => {
+  const x = 3000000, q = (ky, h, truoc) => tinh('HK', ky, { xeBus: x, ...h }, { truoc });
+  assert.equal(q('Q1', {}).bus, 9000000);
+  assert.equal(q('Q1', { nhapHoc: '2027-03-01' }).bus, 3000000);
+  assert.equal(q('Q1', { nhapHoc: '2027-05-10' }).bus, 0);
+  const daThu = { btDays: 64, bus: 9000000, busThang: 3 };
+  let b = q('Q2', { busDen: '2027-02-10' }, daThu);           // đi tháng 1, 2: hoàn tháng 3
+  assert.deepEqual([b.bus, b.busDC], [0, -3000000]); assert.equal(b.tongHoan, 510000 + 3000000);
+  b = q('Q2', { busTu: '2027-02-15' }, { btDays: 64, bus: 0, busThang: 0 });   // đăng ký sau khi chốt: thu thêm tháng 2, 3
+  assert.deepEqual([b.bus, b.busDC], [9000000, 6000000]);
+  assert.equal(q('Q2', {}, { btDays: 64, bus: 0, busThang: 0 }).busDC, 0);     // không khai ngày bắt đầu thì không truy thu
+  assert.equal(q('Q2', {}, daThu).busDC, 0);
+});
+test('bảo lưu / nghỉ học giữa quý: hoàn = ngày đã thu − ngày ăn thực tế', () => {
+  const truoc = { btDays: 64, bus: 0, busThang: 0 }, G = 85000;
+  const bl = { ky: 12, den: '2027-06-30', blTu: '2027-02-01', blDen: '2027-03-31' };
+  let b = tinh('HK', 'Q2', bl, { truoc });                      // ăn 20 ngày tháng 1
+  assert.deepEqual([b.hoanBT, b.dcDays, b.leDays, b.thieuAn], [44 * G, 43, 1, []]);
+  const nghi = { trangThai: 'Nghỉ học', raTruong: '2027-02-26', den: '2027-03-31' };
+  b = tinh('HK', 'Q2', nghi, { truoc });
+  assert.equal(b.hoanBT, (64 - 20 - 15) * G);
+  b = tinh('HK', 'Q2', { ...nghi, raTruong: '2027-02-17' }, { truoc, tienan: { X: { '2027-02': { an: 6 } } } });
+  assert.equal(b.hoanBT, (64 - 20 - 6) * G); assert.deepEqual(b.thieuAn, []);
+  assert.deepEqual(tinh('HK', 'Q2', { ...nghi, raTruong: '2027-02-17' }, { truoc }).thieuAn, ['2027-02']);
+  // bảo lưu đã khai trước khi thu: đã trừ sẵn, không hoàn lần 2
+  assert.equal(tinh('HK', 'Q2', bl, { truoc: { btDays: 21, bus: 0, busThang: 0 } }).hoanBT, 1 * G);
+  // nghỉ từ kỳ trước nữa: không hoàn mãi
+  assert.equal(tinh('HK', 'Q2', { ...nghi, raTruong: '2026-11-15' }).hoanBT, 0);
+});
