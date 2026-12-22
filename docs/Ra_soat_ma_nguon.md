@@ -11,6 +11,8 @@ Công thức trong `engine.js` ra đúng các ví dụ bằng số ở mục 2.2
 | Số "25,000,000" trong sao kê không đọc được; "4.5" % hiểu thành 45% | Bỏ sót khoản thu; giảm sai |
 | Mã "A1" khớp vào "A12" khi đọc sao kê | Ghi tiền nhầm bé |
 | File CSV đọc 05/01 thành ngày 1/5 | Sai ngày thu |
+| Sao kê Excel có giờ sau 12h trưa bị cộng thêm nửa ngày | Khoản thu ghi sang hôm sau |
+| Thư viện đọc Excel (SheetJS 0.18.5) có 2 lỗ hổng đã công bố | Đã nâng lên 0.20.3 |
 | Đổi cơ sở khi đang nhập dở vẫn giữ bản nháp cơ sở cũ | Có thể lưu nhầm sang cơ sở khác |
 | Bấm Enter trong hộp thoại = Hủy | Mất dữ liệu vừa nhập |
 | File mẫu nối máy chủ (shim): nhập nhanh 2 ô khi mạng chậm | Ô sau đè mất ô trước |
@@ -25,4 +27,4 @@ Công thức trong `engine.js` ra đúng các ví dụ bằng số ở mục 2.2
 
 ## Còn lại
 - Số chứng từ MISA mỗi kỳ đều bắt đầu lại từ số trong Cài đặt: đổi số trước khi xuất kỳ mới để không trùng.
-- Thư viện đọc Excel (SheetJS 0.18.5) có 2 lỗ hổng đã công bố, bị kích hoạt khi mở file độc hại. Bản vá 0.20.2 trở lên chỉ có ở cdn.sheetjs.com. Chỉ nạp file từ nguồn tin cậy cho đến khi nâng.
+- Docker: chưa build thử được trong môi trường viết code, cần thử trên VPS.
