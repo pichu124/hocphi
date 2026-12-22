@@ -140,7 +140,7 @@ function calc() {
         }
         const b = HP.billing(C, h, Object.assign({ lichsu: [{ ma: h.ma, den: HP.toS(paid[h.ma]) }], truoc }, data));
         if (C.thang && !num(b.phaiNop) && (isChot || h.trangThai !== 'Đang học' || num(h.ky) !== 1)) continue;
-        m[h.ma] = liveView(C, K, h, b); if (h.trangThai === 'Đang học' && truoc && truoc.busThang && !num(h.xeBus)) m[h.ma].warn.push('Kỳ trước có thu xe buýt, nay mức xe = 0: nếu bé ngừng đi giữa kỳ, nhập lại mức xe và "Đi xe đến ngày" để tự hoàn'); if (boSung) m[h.ma].boSung = true;
+        m[h.ma] = liveView(C, K, h, b); if (h.trangThai === 'Đang học' && truoc && truoc.busThang && !num(h.xeBus)) m[h.ma].warn.push('Kỳ trước có thu xe buýt, nay mức xe = 0: phần mềm không hoàn. Nếu trường duyệt hoàn, nhập lại mức xe, ngày ngừng đi và chọn "Trường duyệt hoàn"'); if (boSung) m[h.ma].boSung = true;
         if (b.O) paid[h.ma] = Math.max(paid[h.ma], b.N);
       } catch (e) { m[h.ma] = { ma: h.ma, warn: ['Lỗi tính: ' + e.message], phaiNop: 0, lines: { I: [], II: [], B: [] }, misa: [] }; }
     }
@@ -164,6 +164,7 @@ function calc() {
   cache = { v: ver, hs, kys, per, ledger, sothu, tienan, paidNow: paid };
   return cache;
 }
+const soT = n => String(n).replace('.', ',');
 const THEO_THANG = 'Đóng theo tháng: các tháng sau thu ở kỳ tháng';
 // Các tình huống engine không tự tính được: chỉ nhắc kế toán, không đổi số tiền
 function canhBaoSot(C, h, b) {
@@ -175,7 +176,8 @@ function canhBaoSot(C, h, b) {
     else if (b.O && b.N < Math.min(C.cuoi, G)) w.push(`Sót HP: kỳ này chỉ thu HP đến ${fd(b.N)}, các tháng còn lại của kỳ chưa thu`);
   }
   if (C.thang) return w;
-  if (num(h.xeBus) && b.busDC) w.push(`Xe buýt kỳ trước: ${b.busDC < 0 ? 'hoàn' : 'thu thêm'} ${Math.abs(b.busDCThang)} tháng theo thực đi`);
+  if (num(h.xeBus) && b.busDC) w.push(`Xe buýt kỳ trước: ${b.busDC < 0 ? 'hoàn' : 'thu thêm'} ${soT(Math.abs(b.busDCThang))} tháng${b.busDC < 0 ? ' (trường đã duyệt)' : ' đăng ký thêm'}`);
+  if (b.busKhongHoan) w.push(`Xe buýt: đã thu ${soT(b.busKhongHoan)} tháng bé không đi, KHÔNG hoàn theo quy tắc. Trường quyết định khác (giữ tuyến / đóng tuyến) thì chọn "Trường duyệt hoàn" ở trang ưu đãi của bé`);
   if (b.thieuAn.length) w.push(`Nhập số ngày ăn thực tế tháng ${b.thieuAn.map(m => fm(m + '-01')).join(', ')} ở Sổ tiền ăn (đang tạm tính theo ngày bảo lưu/nghỉ học)`);
   if (h.blTu) {
     const t = HP.toN(h.blTu), d = h.blDen ? HP.toN(h.blDen) : HP.FAR;
@@ -289,7 +291,7 @@ VIEWS['tong-quan'] = app => {
   const L = K ? act.map(h => (ledger[h.ma] || {}).byKy?.[K._id]).filter(Boolean) : [];
   const sum = k => L.reduce((s, r) => s + r[k], 0);
   const step = (ok, n, t, sub, href, todo) => `<a class="step ${ok ? 'done' : todo ? 'todo' : ''}" href="#${href}"><b><span class="d">${ok ? '✓' : n}</span>${t}</b><small>${sub}</small></a>`;
-  app.innerHTML = `${ph(`Cơ sở ${esc(cs.ten || S.coSo)}`, `${act.length} bé đang học · năm học ${esc(cf.NamHoc || '')}`)}${nhacThang()}
+  app.innerHTML = `${ph(`Cơ sở ${esc(cs.ten || S.coSo)}`, `${act.length} bé đang học · năm học ${esc(cf.NamHoc || '')}`)}${nhacThang()}${nhacXe()}
   <div class="card"><h2>Quy trình mỗi kỳ thu</h2><p class="muted" style="margin-top:-4px">Làm lần lượt từ trái sang phải. Ô màu cam là việc nên làm tiếp.</p>
   <div class="steps">
     ${step((cf.chinhSach || []).length && cs.tienAn, 1, 'Cài đặt', 'Phí, chính sách, ưu đãi, MISA', 'cai-dat')}
@@ -602,9 +604,10 @@ function drawUD() {
   <h3>Học phí</h3><div class="grid">
     ${fld('hpGoc', 'HP gốc/tháng (cố định đến khi ra trường)', 'money')}
     ${fld('ky', 'Kỳ đóng phụ huynh đăng ký', 'sel', optList([['1', '1 tháng (ngoại lệ)'], ['3', '3 tháng'], ['6', '6 tháng'], ['12', '12 tháng']], h.ky))}
-    ${fld('xeBus', 'Xe bus/tháng (ngừng đi: giữ nguyên mức, nhập ngày)', 'money')}
-    ${fld('busTu', 'Đi xe từ ngày (trống = từ khi nhập học)', 'date')}
-    ${fld('busDen', 'Đi xe đến ngày (ngày ngừng đi)', 'date')}
+    ${fld('xeBus', 'Xe bus/tháng (hủy: giữ nguyên mức, nhập ngày)', 'money')}
+    ${fld('busTu', 'Đăng ký xe từ ngày (từ ngày 16: tính nửa tháng)', 'date')}
+    ${fld('busDen', 'Đi xe đến ngày (đến ngày 15: tính nửa tháng)', 'date')}
+    ${fld('busHoan', 'Hủy xe giữa kỳ đã thu', 'sel', optList([['', 'Không hoàn (mặc định)'], ['co', 'Trường duyệt hoàn']], h.busHoan, false))}
     ${fld('hpCoDinh', 'HP/tháng cố định (bỏ qua ưu đãi)', 'money', '', 'không dùng')}
     ${fld('dgNgay', 'HP theo ngày tháng đầu (nếu khác)', 'money', '', money((cf.coSo[S.coSo] || {}).dgNgay))}
   </div>
@@ -820,7 +823,7 @@ function noticeLines(C, K, h, b) {
   });
   I.push([`Phí dịch vụ bán trú từ ${fd(Math.max(C.dau, HP.toN(h.nhapHoc)))} đến ${fd(b.G ? Math.min(C.cuoi, b.G) : C.cuoi)}`, 'Ngày', b.btDays, C.tienAn, b.banTru]);
   I.push(['Phí xe buýt', 'Tháng', b.busThang, num(h.xeBus), b.bus]);
-  if (b.busDC > 0) I.push([`Phí xe buýt thu thêm kỳ trước (tháng ${fm(b.kt1)} - ${fm(b.kt2)}, theo tháng thực đi)`, 'Tháng', b.busDCThang, b.busDCGia, b.busDC]);
+  if (b.busDC > 0) I.push([`Phí xe buýt thu thêm kỳ trước (tháng ${fm(b.kt1)} - ${fm(b.kt2)}, đăng ký thêm)`, 'Tháng', b.busDCThang, b.busDCGia, b.busDC]);
   I.push([`Phí phát triển trường năm học ${cf.NamHoc || ''}`, '', '', '', b.ptt]);
   I.push([`Phí học liệu và hoạt động ngoại khóa năm học ${cf.NamHoc || ''}`, '', '', '', b.hl]);
   b.dpList.forEach(x => II.push([`Đồng phục: ${x.ten}`, x.dvt || '', num(x.sl), num(x.gia), num(x.sl) * num(x.gia)]));
@@ -831,7 +834,7 @@ function noticeLines(C, K, h, b) {
   B.push([`Phí bán trú hoàn ngày nghỉ có phép (${kt})`, 'Ngày', b.cpDays, C.tienAn, b.cpDays * C.tienAn]);
   B.push([`Phí bán trú hoàn ngày nghỉ lễ (${kt})`, 'Ngày', b.leDays, C.tienAn, b.leDays * C.tienAn]);
   B.push([`Phí bán trú ${b.dcDays < 0 ? 'thu thêm' : 'hoàn'} theo số ngày ăn thực tế (${kt})`, 'Ngày', b.dcDays, C.tienAn, b.dcDays * C.tienAn]);
-  if (b.busDC < 0) B.push([`Phí xe buýt hoàn tháng không đi (${kt})`, 'Tháng', -b.busDCThang, b.busDCGia, -b.busDC]);
+  if (b.busDC < 0) B.push([`Phí xe buýt hoàn theo quyết định của trường (${kt})`, 'Tháng', -b.busDCThang, b.busDCGia, -b.busDC]);
   B.push([`Hoàn khác${b.hoanND ? ' (' + b.hoanND + ')' : ''}`, '', '', '', b.hoanKhac]);
   const nz = a => a.filter(r => Math.abs(r[4]) >= 1);
   return { I: nz(I), II: nz(II), B: nz(B) };
@@ -883,7 +886,21 @@ function thangCanLap() {
   }
   return out;
 }
-const kyThangDefault = m => ({ loai: 'thang', ten: `Tháng ${fm(m)}`, dau: HP.toS(m), cuoi: HP.toS(HP.eom(m)), hanNop: HP.toS(m + 7), ngayLap: HP.toS(m), truocTu: '', truocDen: '' });
+const kyThangDefault = m => ({ loai: 'thang', ten: `Tháng ${fm(m)}`, dau: HP.toS(m), cuoi: HP.toS(HP.eom(m)), ngayLap: HP.toS(m), truocTu: '', truocDen: '' });
+/* Hạn nộp trên biểu phí. Kỳ tháng: 5 ngày làm việc kể từ ngày xuất PDF của từng bé; tải lại bản không đổi số tiền thì giữ hạn cũ. */
+function hanNop(K, ma, tien) {
+  if (K.loai !== 'thang') return { han: K.hanNop };
+  const x = (K.daXuat || {})[ma], chot = K.trangThai === 'chot';
+  if (x && x.han && (chot || Math.abs(num(x.tien) - num(tien)) < 1)) return { han: x.han, tu: x.tuNgay };
+  const tu = chot ? K.ngayChot || todayS() : todayS();
+  return { han: HP.toS(HP.workdaysAfter(HP.toN(tu), 5, (S.cfg.ngayLe || []).map(HP.toN))), tu };
+}
+function nhacXe() {
+  const nay = HP.toN(todayS()), n = allHS().filter(h => h.trangThai === 'Đang học' && num(h.xeBus) && (!h.busDen || HP.toN(h.busDen) >= nay)).length;
+  const huy = allHS().filter(h => num(h.xeBus) && h.busDen && !h.busHoan && HP.toN(h.busDen) < nay && HP.toN(h.busDen) >= nay - 92);
+  if (n >= 3 || (!n && !huy.length)) return '';
+  return `<div class="card" style="border-color:var(--amber)"><b>Xe buýt: còn ${n} bé đăng ký, dưới mức 3 bé để chạy tuyến</b><br><span class="muted">Trường chọn: chịu lỗ giữ tuyến, hoặc đóng tuyến (nhập "Đi xe đến ngày" cho các bé còn lại và chọn "Trường duyệt hoàn" nếu hoàn tiền).${huy.length ? ' Vừa ngừng đi: ' + esc(huy.map(h => h.ten).join(', ')) + '.' : ''}</span></div>`;
+}
 function nhacThang() {
   const nay = HP.toN(todayS());
   return thangCanLap().filter(x => x.m - 5 <= nay).map(x => { const han = x.m + 4, tre = nay > han;
@@ -895,8 +912,8 @@ function bindNhacThang() {
 }
 async function kyForm(K, def) {
   const k = K ? clone(K) : def || nextKyDefault(); const thang = k.loai === 'thang';
-  const F = [['ten', 'Tên kỳ (in trên biểu phí)'], ['dau', 'Từ ngày', 'date'], ['cuoi', 'Đến ngày', 'date'], ['hanNop', 'Hạn nộp', 'date'], ['ngayLap', 'Ngày lập biểu / chứng từ MISA', 'date'], ['truocTu', 'Hoàn tiền ăn của các tháng từ', 'date'], ['truocDen', 'đến', 'date']].filter(x => !thang || !x[0].startsWith('truoc'));
-  const r = await ask(K ? 'Sửa kỳ thu' : thang ? 'Tạo kỳ tháng' : 'Tạo kỳ thu mới', `<p class="muted">${thang ? 'Chỉ thu học phí 1 tháng của các bé đóng theo tháng (và phát sinh ghi vào kỳ này). Bán trú, xe buýt, PTT, học liệu vẫn thu ở kỳ quý.' : 'Kỳ thu lấy học phí theo kỳ đóng của từng bé, bán trú theo số ngày học, và hoàn ngày nghỉ có phép + nghỉ lễ của các tháng kỳ trước.'}</p><div class="grid">${F.map(([f, l, t]) => `<label class="f"><span>${l}</span><input data-kf="${f}" ${t ? 'type="date"' : ''} value="${esc(k[f] || '')}"></label>`).join('')}</div>`, K ? 'Lưu' : 'Tạo kỳ thu', b => { const o = {}; b.querySelectorAll('[data-kf]').forEach(e => o[e.dataset.kf] = e.value); return o; });
+  const F = [['ten', 'Tên kỳ (in trên biểu phí)'], ['dau', 'Từ ngày', 'date'], ['cuoi', 'Đến ngày', 'date'], ['hanNop', 'Hạn nộp', 'date'], ['ngayLap', 'Ngày lập biểu / chứng từ MISA', 'date'], ['truocTu', 'Hoàn tiền ăn của các tháng từ', 'date'], ['truocDen', 'đến', 'date']].filter(x => !thang || !(x[0].startsWith('truoc') || x[0] === 'hanNop'));
+  const r = await ask(K ? 'Sửa kỳ thu' : thang ? 'Tạo kỳ tháng' : 'Tạo kỳ thu mới', `<p class="muted">${thang ? 'Chỉ thu học phí 1 tháng của các bé đóng theo tháng (và phát sinh ghi vào kỳ này). Bán trú, xe buýt, PTT, học liệu vẫn thu ở kỳ quý. Hạn nộp tự tính: 5 ngày làm việc (T2–T6) kể từ ngày xuất PDF.' : 'Kỳ thu lấy học phí theo kỳ đóng của từng bé, bán trú theo số ngày học, và hoàn ngày nghỉ có phép + nghỉ lễ của các tháng kỳ trước.'}</p><div class="grid">${F.map(([f, l, t]) => `<label class="f"><span>${l}</span><input data-kf="${f}" ${t ? 'type="date"' : ''} value="${esc(k[f] || '')}"></label>`).join('')}</div>`, K ? 'Lưu' : 'Tạo kỳ thu', b => { const o = {}; b.querySelectorAll('[data-kf]').forEach(e => o[e.dataset.kf] = e.value); return o; });
   if (!r) return;
   if (!r.ten || !r.dau || !r.cuoi || r.cuoi < r.dau) return toast('Cần tên kỳ, ngày đầu và ngày cuối hợp lệ');
   if (thang && kyList().some(x => x.loai === 'thang' && x.dau === r.dau && !(K && x._id === K._id))) return toast('Đã có kỳ của tháng này');
@@ -930,7 +947,7 @@ VIEWS['ky-thu'] = app => {
   app.innerHTML = `${ph('Tạo & chốt kỳ thu', 'Kỳ nháp tự tính lại khi bạn sửa dữ liệu. Chốt kỳ sau khi đã kiểm tra và gửi biểu phí; kỳ đã chốt giữ nguyên số liệu.', '<button id="kNew">+ Tạo kỳ thu mới</button>')}
   ${nhacThang()}${tabs}
   <div class="card"><div class="bar" style="margin-top:0"><div style="flex:1"><h2 style="margin:0">${esc(K.ten)} <span class="badge ${lock ? 'g' : 'y'}">${lock ? 'Đã chốt ' + fd(K.ngayChot) : 'Nháp'}</span></h2>
-  <span class="muted">Từ ${fd(K.dau)} đến ${fd(K.cuoi)} · hạn nộp ${fd(K.hanNop)}${laThang ? ' · chỉ học phí của bé đóng theo tháng' : ` · hoàn tiền ăn tháng ${fm(K.truocTu)} – ${fm(K.truocDen)}`}</span></div>
+  <span class="muted">Từ ${fd(K.dau)} đến ${fd(K.cuoi)} · hạn nộp ${laThang ? '5 ngày làm việc từ ngày xuất PDF' : fd(K.hanNop)}${laThang ? ' · chỉ học phí của bé đóng theo tháng' : ` · hoàn tiền ăn tháng ${fm(K.truocTu)} – ${fm(K.truocDen)}`}</span></div>
   ${lock ? `${bs.length ? `<button class="pri" id="kBS">Chốt bổ sung ${bs.length} bé mới</button>` : ''}<button id="kOpen" ${laterChot ? 'disabled title="Mở lại kỳ sau trước"' : ''}>Mở lại kỳ</button>` : `<button id="kEdit">Sửa thông tin kỳ</button><button class="danger" id="kDel">Xóa kỳ</button><button class="pri" id="kChot" ${earlierDraft ? 'disabled' : ''}>Chốt kỳ</button>`}</div>
   ${bs.length ? `<p class="warn">${bs.length} bé nhập học sau khi kỳ đã chốt: ${esc(bs.map(r => r.h.ten).join(', '))}. Kiểm tra biểu phí rồi bấm "Chốt bổ sung".</p>` : ''}
   ${lock ? '' : `<h3>Kiểm tra trước khi chốt</h3><ul style="margin:0;padding-left:4px;list-style:none;line-height:1.9">
@@ -1021,6 +1038,7 @@ function noticeHTML(v, K, l) {
   const sec = (t, x, cls = 'sec') => `<tr class="${cls}"><td colspan="4">${t}</td><td style="text-align:right">${money(x)}</td></tr>`;
   const hdr = t => `<tr class="hdr"><td>${t}</td><td style="text-align:center">Đơn vị</td><td style="text-align:center">Số lượng</td><td style="text-align:right">Mức phí</td><td style="text-align:right">Thành tiền</td></tr>`;
   const ln = new Date(HP.toN(K.ngayLap || K.dau) * 86400000);
+  const hn = hanNop(K, v.ma, l ? l.tong : num(v.phaiNop) + noTruoc);
   const C = B.length ? 'C' : 'B';
   const tong = num(v.phaiNop) + noTruoc;
   return `<div class="paper"><div style="font-weight:700;font-size:15px">${esc(cs.td1)}</div><div style="font-size:12px">${esc(cs.td2)}<br>${esc(cs.td3)} · ${esc(cs.td4)} · ${esc(cs.td5)}</div>
@@ -1038,7 +1056,7 @@ function noticeHTML(v, K, l) {
   </table>
   <div style="font-size:12px;margin-top:12px;line-height:1.5">
   <p>Điều kiện hoàn phí dịch vụ bán trú: Phụ huynh thông báo xin nghỉ trước 7h sáng ngày bé nghỉ qua app Littlelives hoặc hòm mail cơ sở bé theo học.</p>
-  <p>Lưu ý: Phụ huynh vui lòng thanh toán chậm nhất ngày ${fd(K.hanNop)}. Quá hạn, Nhà trường thu phí nộp muộn ${money(cf.PhiNopMuon)}đ/ngày.</p>
+  <p>Lưu ý: Phụ huynh vui lòng thanh toán chậm nhất ngày ${fd(hn.han)}${hn.tu ? ` (5 ngày làm việc kể từ ngày xuất biểu phí ${fd(hn.tu)})` : ''}. Quá hạn, Nhà trường thu phí nộp muộn ${money(cf.PhiNopMuon)}đ/ngày.</p>
   <p>Hình thức thanh toán: tiền mặt, quẹt thẻ hoặc chuyển khoản. Tên tài khoản: ${esc(cs.tkTen)} – Số tài khoản: ${esc(cs.tkSo)} – Ngân hàng: ${esc(cs.tkNH)}</p>
   <p>Cú pháp chuyển khoản: ${esc(v.ten)} lớp ${esc(v.lop)} nộp tiền ${esc(K.ten)}</p>
   <p>Xác nhận hoàn thành học phí: Từ 17h-17h30 hàng ngày, Nhà trường gửi email xác nhận số tiền đã chuyển khoản trong ngày; chuyển khoản sau 17h (hoặc ngày nghỉ) sẽ được xác nhận vào ngày làm việc tiếp theo.</p></div>
@@ -1064,7 +1082,7 @@ VIEWS['bieu-phi'] = app => {
     <input id="bq" placeholder="Tìm bé…" value="${esc(S.q)}">
     <div class="bar"><select id="bl">${optList([['', `Tất cả lớp (${all.length} bé)`], ...lopList()], S.f.lop, false)}</select></div>
     <div class="bar"><button class="pri" id="bpAll" ${list.length ? '' : 'disabled'}>Tải PDF ${list.length} bé đang lọc</button></div><div id="bpProg" class="muted"></div>
-    <div class="list">${list.map(x => { const l = ledger[x.ma].byKy[K._id] || {}; const sx = sent[x.ma]; return `<a href="#bieu-phi" data-ma="${esc(x.ma)}" class="${x.ma === S.bpSel ? 'on' : ''}"><b>${esc(x.ten)}</b>${chg(x) ? ` <span class="badge y">${sx ? 'đổi' : 'chưa xuất'}</span>` : ''}<br><small>${esc(x.ma)} · ${esc(x.lop)} · cần TT <b>${money(l.tong)}</b>đ${chg(x) && sx ? ` (đã gửi ${money(sx.tien)}đ)` : ''}</small></a>`; }).join('') || '<p class="muted" style="padding:10px">Không có bé nào có phí</p>'}</div>
+    <div class="list">${list.map(x => { const l = ledger[x.ma].byKy[K._id] || {}; const sx = sent[x.ma]; return `<a href="#bieu-phi" data-ma="${esc(x.ma)}" class="${x.ma === S.bpSel ? 'on' : ''}"><b>${esc(x.ten)}</b>${chg(x) ? ` <span class="badge y">${sx ? 'đổi' : 'chưa xuất'}</span>` : ''}<br><small>${esc(x.ma)} · ${esc(x.lop)} · cần TT <b>${money(l.tong)}</b>đ${chg(x) && sx ? ` (đã gửi ${money(sx.tien)}đ)` : ''}${sx && sx.han ? ` · hạn ${fd(sx.han)}` : ''}</small></a>`; }).join('') || '<p class="muted" style="padding:10px">Không có bé nào có phí</p>'}</div>
   </div><div>${h ? `<div class="bar" style="margin-top:0"><button class="pri" id="bpOne">Tải PDF bé này</button></div><div class="scroll">${noticeHTML(v[h.ma], K, ledger[h.ma].byKy[K._id])}</div>` : ''}</div></div>`;
   $('#bK').onchange = e => { S.ky = e.target.value; render(true); };
   $('#bq').oninput = e => { S.q = e.target.value; }; $('#bq').onchange = () => render(true);
@@ -1103,7 +1121,8 @@ async function makePdf(K, list, name) {
     wrap.remove(); prog.textContent = '';
     if (draft) {   // ghi lại số tiền đã gửi để biết bé nào thay đổi sau này
       const ds = Object.assign({}, sent); const today = todayS();
-      list.forEach(h => { const old = ds[h.ma]; ds[h.ma] = { tien: tongOf(h), ngay: today, lan: (old ? num(old.lan) : 0) + 1 }; });
+      list.forEach(h => { const old = ds[h.ma]; const hn = hanNop(K, h.ma, tongOf(h));
+        ds[h.ma] = { tien: tongOf(h), ngay: today, lan: (old ? num(old.lan) : 0) + 1, ...(hn.tu ? { han: hn.han, tuNgay: hn.tu } : {}) }; });
       const d = Object.assign(clone(K), { daXuat: ds, ngayXuat: today }); delete d._id;
       put(`${base()}/kythu/${K._id}`, d);
     }

@@ -18,8 +18,8 @@ Công thức trong `engine.js` ra đúng các ví dụ bằng số ở mục 2.2
 | File mẫu nối máy chủ (shim): nhập nhanh 2 ô khi mạng chậm | Ô sau đè mất ô trước |
 
 ## Đã làm theo quyết định của nhà trường 22/12/2026
-1. **Bé đóng theo tháng:** kỳ tháng riêng, nhắc hạn xuất biểu phí ngày 05.
-2. **Xe buýt:** tính theo tháng thực đi, quý sau tự hoàn / thu thêm.
+1. **Bé đóng theo tháng:** kỳ tháng riêng, nhắc hạn xuất biểu phí ngày 05; hạn nộp 5 ngày làm việc từ ngày xuất PDF.
+2. **Xe buýt:** tính tròn tháng hoặc nửa tháng đăng ký; hủy giữa quý không hoàn, trừ khi trường duyệt.
 3. **Bảo lưu, nghỉ học giữa quý:** hoàn bán trú = ngày đã thu − ngày ăn thực tế.
 
 ## Còn làm tay, phần mềm chỉ cảnh báo

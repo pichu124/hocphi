@@ -33,7 +33,7 @@
 |---|---|---|
 | **Nhập học mới** | Tạo hồ sơ, nhập HP gốc, kỳ đóng, ưu đãi; ghi đặt cọc + ghi danh + đồng phục | Phí tháng đầu, PTT, học liệu: phần mềm tự tính theo mục 2.4 |
 | **Bảo lưu** | Đổi trạng thái "Bảo lưu", nhập **Bảo lưu từ / đến**; nhập **Ăn thực tế** của tháng học dở ở Sổ tiền ăn | Dời HP đã đóng sang sau và tính phí bảo lưu: **hiện làm tay** (mục 2.9) |
-| **Ngừng / bắt đầu đi xe buýt** | Trang ưu đãi từng bé: giữ nguyên mức xe, nhập **Đi xe từ / đến ngày** | Không xóa mức xe về 0, nếu không phần mềm không tự hoàn |
+| **Ngừng / bắt đầu đi xe buýt** | Trang ưu đãi từng bé: giữ nguyên mức xe, nhập **Đi xe từ / đến ngày** | Mặc định không hoàn phần đã thu; trường duyệt thì chọn "Trường duyệt hoàn" |
 | **Nghỉ học** | Đổi trạng thái "Nghỉ học", nhập **ngày nghỉ học** (ngày học cuối); nhập **Ăn thực tế** của tháng học dở ở Sổ tiền ăn | Tiền hoàn HP, đặt cọc: **hiện tính tay** và nhập vào "Hoàn khác" kèm lý do (mục 2.10) |
 | **Nghỉ ốm dài ngày** | Nhận đơn + giấy y tế; tính miễn 70% | Nhập "Hoàn khác" kỳ sau, kèm lý do |
 | **Đổi kỳ đóng / thêm, hết ưu đãi** | Sửa ở trang ưu đãi từng bé **trước khi tạo kỳ nháp** | Kỳ đã chốt không bị thay đổi |
@@ -80,7 +80,7 @@
 
 ## 2.2 Kỳ thu
 - Phụ huynh chọn đóng học phí theo kỳ **3, 6 hoặc 12 tháng**. **Bán trú, xe buýt, trông muộn luôn thu theo quý.**
-- **Bé đóng theo tháng** (ngoại lệ, từ 22/12/2026): học phí thu từng tháng; phải **tính và xuất biểu phí trong 5 ngày đầu của tháng đó**. Tháng đầu quý nằm trong kỳ quý; tháng 2 và 3 của quý thu bằng **kỳ tháng** (chỉ có học phí). Bán trú, xe buýt vẫn thu theo quý.
+- **Bé đóng theo tháng** (ngoại lệ, từ 22/12/2026): học phí thu từng tháng; phải **tính và xuất biểu phí trong 5 ngày đầu của tháng đó**. Tháng đầu quý nằm trong kỳ quý; tháng 2 và 3 của quý thu bằng **kỳ tháng** (chỉ có học phí). Bán trú, xe buýt vẫn thu theo quý. **Hạn nộp kỳ tháng: 5 ngày làm việc (T2–T6, trừ ngày nghỉ lễ) kể từ ngày xuất biểu phí PDF.** Xuất lại bản không đổi số tiền thì giữ hạn cũ; bản điều chỉnh số tiền thì tính hạn mới.
 - Kỳ đóng lệch quý thì quy tròn về quý: kỳ 6 tháng thành 5 hoặc 7 tháng, kỳ 12 tháng thành 11 hoặc 13 tháng, kỳ 3 tháng thu đến hết quý.
 - **Năm cuối** (bé ra trường 30/6 năm 6 tuổi): kỳ được rút ngắn đến ngày ra trường.
 - *Ví dụ:* bé đóng 6 tháng, đã đóng đến 31/01/2027 → kỳ sau thu từ 01/02 đến 30/06/2027 (5 tháng).
@@ -134,7 +134,7 @@
 ## 2.6 Phí phát sinh
 - **Trông muộn:** tính vào biểu phí **quý liền kề**. "100.000/block 1h sau 18h30" hiểu là: 100.000 + 100.000 mỗi giờ bắt đầu → đón 18h30–19h29 = 200.000; 19h30–20h29 = 300.000.
 - **Nộp muộn:** 50.000đ/ngày, tính từ sau hạn nộp ghi trên biểu phí theo số ngày thực tế. Kế toán được điều chỉnh, nhưng phải ghi lý do. Phí phạt phụ huynh không nộp thì khấu trừ vào tiền đặt cọc.
-- **Xe buýt:** 3.000.000đ/tháng, **thu trước cả quý và tính theo số tháng thực đi** (từ 22/12/2026): đi ngày nào trong tháng thì tính cả tháng đó; bé ngừng đi hoặc bắt đầu đi sau khi đã thu thì quý sau tự hoàn hoặc thu thêm số tháng chênh lệch. *Ví dụ: đã thu 9.000.000, bé ngừng đi 10/02 → quý sau hoàn 1 tháng 3.000.000.* Mở tuyến khi có từ 3 học sinh. Bé thứ 2, thứ 3 đi xe được giảm 30% (nhập mức đã giảm ở từng bé). Chỉ hoàn khi bé nghỉ đi xe từ 30 ngày trở lên và báo trước 30 ngày. Không bảo lưu.
+- **Xe buýt:** 3.000.000đ/tháng, **thu trước cả quý theo số tháng đăng ký, tròn tháng hoặc nửa tháng, không tính theo ngày** (từ 22/12/2026). Nửa tháng là 01–15 hoặc 16–cuối tháng: đăng ký từ ngày 16 tính nửa tháng đầu tiên 1.500.000đ. Đăng ký thêm sau khi đã thu thì quý sau thu bổ sung. **Đã thu rồi mà bé hủy, bảo lưu hoặc nghỉ học thì mặc định không hoàn**, vì tuyến chỉ mở khi đủ số bé đăng ký. Nếu tuyến không chạy được, trường chọn: chịu lỗ giữ tuyến, hoặc đóng tuyến; chỉ khi trường duyệt (chọn "Trường duyệt hoàn" ở từng bé) phần mềm mới hoàn. Mở tuyến khi có từ 3 học sinh. Bé thứ 2, thứ 3 đi xe được giảm 30% (nhập mức đã giảm ở từng bé). Trường chỉ xét duyệt hoàn khi bé nghỉ đi xe từ 30 ngày trở lên và báo trước 30 ngày, hoặc khi đóng tuyến. Không bảo lưu.
 - **Phí quẹt thẻ** (0,6% / 1,4% / 2,8%): **phụ huynh chịu**. Công nợ ghi theo số học phí, không trừ phí thẻ.
 
 ## 2.7 Ghi danh, đặt cọc, đồng phục
@@ -188,4 +188,4 @@
 **Phần mềm chưa tự động (đang làm tay):** dời học phí khi bảo lưu và tính phí bảo lưu, quyết toán khi nghỉ học (hoàn 60/70/80%), nghỉ ốm 70%, theo dõi đặt cọc, danh sách nộp muộn tự động.
 
 ---
-**Lịch sử sửa:** 22/12/2026 – nhà trường quyết 3 điểm: bé đóng theo tháng (2.2), xe buýt theo tháng thực đi (2.6), hoàn bán trú theo ngày ăn thực tế khi bảo lưu/nghỉ học (2.5). 21/12/2026 sáng – bản đầu. 21/12/2026 chiều – BGH chỉnh 8 điểm (quy trình xuất biểu phí sớm, PTT HS cũ KM 3,5tr, trần quý 15%, hoàn 60/70/80%, hóa đơn giảm doanh thu/cọc, Sổ quyết định riêng) → **chốt tạm làm quy tắc**. 21/12/2026 tối – quy trình xuất trước, điều chỉnh đúng kỳ ngày cuối tháng; Sổ quyết định gắn vào ưu đãi từng bé; trông muộn sau 18h30 tách 2 mức 200.000/300.000.
+**Lịch sử sửa:** 22/12/2026 – nhà trường quyết 3 điểm: bé đóng theo tháng (2.2), xe buýt theo tháng/nửa tháng đăng ký, hủy không tự hoàn (2.6), hạn nộp kỳ tháng 5 ngày làm việc (2.2), hoàn bán trú theo ngày ăn thực tế khi bảo lưu/nghỉ học (2.5). 21/12/2026 sáng – bản đầu. 21/12/2026 chiều – BGH chỉnh 8 điểm (quy trình xuất biểu phí sớm, PTT HS cũ KM 3,5tr, trần quý 15%, hoàn 60/70/80%, hóa đơn giảm doanh thu/cọc, Sổ quyết định riêng) → **chốt tạm làm quy tắc**. 21/12/2026 tối – quy trình xuất trước, điều chỉnh đúng kỳ ngày cuối tháng; Sổ quyết định gắn vào ưu đãi từng bé; trông muộn sau 18h30 tách 2 mức 200.000/300.000.

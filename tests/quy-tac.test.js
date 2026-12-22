@@ -50,18 +50,35 @@ test('đóng theo tháng: kỳ quý thu tháng đầu, kỳ tháng chỉ thu h�
   assert.equal(thang({ ky: 3 }, '2027-01-31').phaiNop, 0);
   assert.equal(thang({ ky: 1, nhapHoc: '2027-01-15' }, '2027-01-31').phaiNop, 10500000);
 });
-test('xe buýt: thu cả quý theo tháng có đi, quý sau quyết toán', () => {
+test('xe buýt: tính tròn nửa tháng, hủy giữa quý không hoàn trừ khi trường duyệt', () => {
   const x = 3000000, q = (ky, h, truoc) => tinh('HK', ky, { xeBus: x, ...h }, { truoc });
+  const chuaThu = { btDays: 64, bus: 0, busThang: 0 }, daThu = { btDays: 64, bus: 9000000, busThang: 3 };
   assert.equal(q('Q1', {}).bus, 9000000);
-  assert.equal(q('Q1', { nhapHoc: '2027-03-01' }).bus, 3000000);
+  assert.equal(q('Q1', { busTu: '2027-02-15' }).bus, 6000000);
+  assert.equal(q('Q1', { busTu: '2027-02-16' }).bus, 4500000);
+  assert.equal(q('Q1', { busDen: '2027-02-15' }).bus, 4500000);
+  assert.equal(q('Q1', { busDen: '2027-02-28' }).bus, 6000000);
   assert.equal(q('Q1', { nhapHoc: '2027-05-10' }).bus, 0);
-  const daThu = { btDays: 64, bus: 9000000, busThang: 3 };
-  let b = q('Q2', { busDen: '2027-02-10' }, daThu);           // đi tháng 1, 2: hoàn tháng 3
-  assert.deepEqual([b.bus, b.busDC], [0, -3000000]); assert.equal(b.tongHoan, 510000 + 3000000);
-  b = q('Q2', { busTu: '2027-02-15' }, { btDays: 64, bus: 0, busThang: 0 });   // đăng ký sau khi chốt: thu thêm tháng 2, 3
-  assert.deepEqual([b.bus, b.busDC], [9000000, 6000000]);
-  assert.equal(q('Q2', {}, { btDays: 64, bus: 0, busThang: 0 }).busDC, 0);     // không khai ngày bắt đầu thì không truy thu
-  assert.equal(q('Q2', {}, daThu).busDC, 0);
+  assert.equal(q('Q1', { blTu: '2027-02-01', blDen: '2027-02-28' }).bus, 9000000);   // không được bảo lưu
+  let b = q('Q2', { busDen: '2027-02-10' }, daThu);
+  assert.deepEqual([b.bus, b.busDC, b.busKhongHoan, b.tongHoan], [0, 0, 1.5, 510000]);
+  b = q('Q2', { busDen: '2027-02-10', busHoan: 'co' }, daThu);
+  assert.deepEqual([b.busDC, b.busKhongHoan, b.tongHoan], [-4500000, 0, 510000 + 4500000]);
+  b = q('Q2', { trangThai: 'Nghỉ học', raTruong: '2027-02-26' }, daThu);
+  assert.deepEqual([b.busDC, b.busKhongHoan], [0, 1]);
+  b = q('Q2', { blTu: '2027-02-01', blDen: '2027-03-31' }, daThu);
+  assert.deepEqual([b.busDC, b.busKhongHoan], [0, 0]);
+  b = q('Q2', { busTu: '2027-02-16' }, chuaThu);   // đăng ký sau khi chốt: thu thêm 1,5 tháng
+  assert.deepEqual([b.bus, b.busDC], [9000000, 4500000]);
+  assert.equal(q('Q2', {}, chuaThu).busDC, 0);
+  assert.equal(q('Q2', { busTu: '2026-09-01', blTu: '2027-01-01', blDen: '2027-03-31' }, chuaThu).busDC, 0);   // bảo lưu cả quý, không truy thu
+});
+test('hạn nộp kỳ tháng: 5 ngày làm việc sau ngày xuất, trừ T7, CN và ngày lễ', () => {
+  const han = (d, le = []) => HP.toS(HP.workdaysAfter(HP.toN(d), 5, le.map(HP.toN)));
+  assert.equal(han('2027-03-01'), '2027-03-08');
+  assert.equal(han('2027-03-05'), '2027-03-12');
+  assert.equal(han('2027-03-06'), '2027-03-12');
+  assert.equal(han('2027-03-01', ['2027-03-03']), '2027-03-09');
 });
 test('bảo lưu / nghỉ học giữa quý: hoàn = ngày đã thu − ngày ăn thực tế', () => {
   const truoc = { btDays: 64, bus: 0, busThang: 0 }, G = 85000;

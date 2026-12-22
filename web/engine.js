@@ -159,7 +159,7 @@
     out.btDays = act && !C.thang ? Math.max(0, netdays(Math.max(C.dau, nh), btTo) - blDays(h, Math.max(C.dau, nh), btTo)) : 0;
     out.banTru = out.btDays * C.tienAn;
     const soThangKy = monthsBetween(C.dau, C.cuoi) + 1;
-    // xe buýt: thu trước cả quý, tính theo số tháng có đi (quyết định 22/12/2026)
+    // xe buýt: thu trước cả quý, tính theo số tháng đăng ký, tròn nửa tháng (quyết định 22/12/2026)
     out.busThang = act && !C.thang && num(h.xeBus) ? busMonths(h, C.dau, C.cuoi) : 0;
     out.bus = num(h.xeBus) * out.busThang;
     out.soThangKy = soThangKy;
@@ -187,13 +187,14 @@
     out.trongMuon = out.tm[0] * num(cf.TM1) + out.tm[1] * num(cf.TM2) + out.tm[2] * num(cf.TM3) + out.tm[3] * num(cf.TM4) + out.tm[4] * num(cf.TM5);
     out.nmDays = P('nm'); out.nopMuon = out.nmDays * num(cf.PhiNopMuon);
     out.khac = P('khac'); out.khacND = ps.map(x => x.khacND).filter(Boolean).join(', ');
-    // quyết toán xe buýt kỳ trước: số tháng thực đi so với số tháng đã thu
+    // xe buýt kỳ trước: đăng ký thêm giữa kỳ thì thu thêm; hủy, bảo lưu, nghỉ học thì KHÔNG hoàn, trừ khi trường duyệt (h.busHoan)
     const kt1 = C.truocTu || som(C.dau, -3), kt2 = C.truocDen || C.dau - 1;
     const tr = C.thang ? null : data.truoc;   // biểu phí kỳ trước của bé: {btDays, bus, busThang}; null = kỳ trước không có trong phần mềm
-    out.busDCThang = 0; out.busDCGia = 0;
+    out.busDCThang = 0; out.busDCGia = 0; out.busKhongHoan = 0;
     if (tr && num(h.xeBus)) {
       const daThu = num(tr.busThang), d = busMonths(h, kt1, kt2) - daThu;
-      if (d < 0 || (d > 0 && h.busTu)) { out.busDCThang = d; out.busDCGia = daThu ? num(tr.bus) / daThu : num(h.xeBus); }
+      if (d < 0 && !h.busHoan) out.busKhongHoan = -d;
+      else if (d < 0 || (d > 0 && h.busTu && toN(h.busTu) >= kt1)) { out.busDCThang = d; out.busDCGia = daThu ? num(tr.bus) / daThu : num(h.xeBus); }
     }
     out.busDC = out.busDCThang * out.busDCGia;   // dương: thu thêm, âm: hoàn
     out.tongThu = out.hp + out.banTru + out.bus + Math.max(0, out.busDC) + out.ptt + out.hl + out.dongPhuc + out.trongMuon + out.nopMuon + out.khac;
@@ -254,15 +255,19 @@
   }
 
   const coNhap = v => v !== undefined && v !== null && v !== '';
-  // số tháng có đi xe trong [a, b]; đi ngày nào trong tháng cũng tính 1 tháng, tháng bảo lưu trọn thì không tính
+  // Số tháng đăng ký xe trong [a, b], tính tròn theo nửa tháng (01–15 và 16–cuối tháng), không tính theo ngày.
+  // Xe buýt không được bảo lưu nên không trừ tháng bảo lưu.
   function busMonths(h, a, b) {
-    const nh = toN(h.nhapHoc), G = raTruong(h) || FAR, tu = h.busTu ? toN(h.busTu) : 0, den = h.busDen ? toN(h.busDen) : FAR, bl = blRange(h);
+    const s0 = Math.max(a, toN(h.nhapHoc), h.busTu ? toN(h.busTu) : 0), e0 = Math.min(b, raTruong(h) || FAR, h.busDen ? toN(h.busDen) : FAR);
     let n = 0;
-    for (let m0 = som(a); m0 <= b; m0 = som(m0, 1)) {
-      const s = Math.max(m0, a, nh, tu), e = Math.min(eom(m0), b, G, den);
-      if (e >= s && !(bl && bl[0] <= s && bl[1] >= e)) n++;
-    }
+    for (let m0 = som(a); m0 <= b; m0 = som(m0, 1))
+      for (const [s, e] of [[m0, m0 + 14], [m0 + 15, eom(m0)]]) if (Math.max(s, s0) <= Math.min(e, e0)) n += 0.5;
     return n;
+  }
+  // hạn nộp: n ngày làm việc (T2–T6, trừ ngày nghỉ lễ) sau ngày d
+  function workdaysAfter(d, n, le = []) {
+    while (n > 0) { d++; if (wd(d) < 6 && !le.includes(d)) n--; }
+    return d;
   }
   function holidaysIn(C, h, m0) {
     const nh = toN(h.nhapHoc), G = raTruong(h) || FAR;
@@ -312,6 +317,6 @@
     return { k, p, cap, N, disc, fee, per: fee * k, year: fee * 12 };
   }
 
-  const API = { toN, toS, ymd, mk, eom, som, wd, netdays, monthsBetween, round, num, fmtD, ctx, raTruong, udRows, ctRows, month, billing, holidaysIn, schoolDays, busMonths, roadmap, advise, FAR, PAST };
+  const API = { toN, toS, ymd, mk, eom, som, wd, netdays, monthsBetween, round, num, fmtD, ctx, raTruong, udRows, ctRows, month, billing, holidaysIn, schoolDays, busMonths, workdaysAfter, roadmap, advise, FAR, PAST };
   if (typeof module !== 'undefined') module.exports = API; else root.HP = API;
 })(this);
