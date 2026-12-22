@@ -1,0 +1,6 @@
+node_modules
+du-lieu
+.git
+.env
+*.json
+!package.json

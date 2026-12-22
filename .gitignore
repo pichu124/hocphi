@@ -6,3 +6,4 @@ backup/
 export-*.json
 seed-*.json
 .env
+sao-luu/

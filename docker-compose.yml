@@ -1,0 +1,18 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - du-lieu:/du-lieu
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${TEN_MIEN:?Đặt TEN_MIEN trong file .env} --to app:3000
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddy:/data
+volumes:
+  du-lieu:
+  caddy:

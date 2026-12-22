@@ -7,8 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Quản lý học phí</title>
-<meta name="claude:search" content="Phần mềm quản lý học phí trường mầm non theo quy trình: cài đặt phí và ưu đãi, hồ sơ học sinh, sổ tiền ăn, tạo và chốt kỳ thu, in biểu phí PDF gửi phụ huynh, xuất hóa đơn, thu tiền, công nợ và dự toán. Giao diện có thanh menu bên trái theo các bước. Còn gọi là phần mềm tính học phí, quản lý công nợ học sinh.">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="lib/font.css" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f5f6f8,#0e1116);--card:light-dark(#ffffff,#161b22);--ink:light-dark(#151a21,#e8ecf1);--mute:light-dark(#5e6875,#9aa4b0);--line:light-dark(#e1e5ea,#272e38);--soft:light-dark(#f1f3f6,#1c222b);--side:#0f1130;--side2:#1b1e4a;--pri:#1f5eff;--pri2:light-dark(#e8efff,#1a2850);--red:#d92d20;--amber:#f5a524;--green:#12a150;--inp:light-dark(#ffffff,#0f1319)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -113,12 +112,14 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 </aside>
 <main id="app"><p class="loading">Đang tải dữ liệu…</p></main>
 </div>
-<dialog id="dlg"><form method="dialog"><h2 id="dlgT"></h2><div id="dlgB"></div><div class="bar" style="justify-content:flex-end"><button value="no" id="dlgNo">Hủy</button><button value="yes" class="pri" id="dlgOk">Đồng ý</button></div></form></dialog>
+<dialog id="dlg"><form method="dialog"><h2 id="dlgT"></h2><div id="dlgB"></div><div class="bar" style="justify-content:flex-end"><button type="button" id="dlgNo">Hủy</button><button value="yes" class="pri" id="dlgOk">Đồng ý</button></div></form></dialog>
 <nav id="tabbar" aria-label="Menu chính"></nav>
 <div id="sheet" hidden><div class="sh-in"><div class="bar" style="margin:0 0 6px"><b style="flex:1">Tất cả chức năng</b><button id="shX">Đóng</button></div><div id="shNav"></div></div></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="lib/xlsx.full.min.js"></script>
 <script src="engine.js"></script>
+<script src="phien.js"></script>
+<script src="kho-du-lieu.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
