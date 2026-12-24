@@ -4,7 +4,7 @@
 const fs = require('node:fs'), path = require('node:path');
 const goc = path.join(__dirname, '..'), ra = path.resolve(process.argv[2] || path.join(goc, '_site'));
 fs.mkdirSync(ra, { recursive: true });
-for (const f of ['app.js', 'engine.js', 'lib']) fs.cpSync(path.join(goc, 'web', f), path.join(ra, f), { recursive: true });
+for (const f of ['app.js', 'engine.js', 'vietqr.js', 'lib']) fs.cpSync(path.join(goc, 'web', f), path.join(ra, f), { recursive: true });
 for (const f of ['kho-trinh-duyet.js', 'du-lieu-mau.js']) fs.copyFileSync(path.join(__dirname, f), path.join(ra, f));
 fs.writeFileSync(path.join(ra, 'cai-dat-mau.js'), `window.CAI_DAT_MAU=(()=>{const module={};\n${fs.readFileSync(path.join(goc, 'server/cai-dat-mau.js'), 'utf8')}\nreturn module.exports.mau;})();\n`);
 let h = fs.readFileSync(path.join(goc, 'web/index.html'), 'utf8');

@@ -49,6 +49,25 @@ test('kỳ đã chốt: kế toán chỉ được chốt bổ sung bé mới', a
   assert.equal((await ghi(kt, 'cs/FLC/kyhs/K1__B', { phaiNop: 2 }))[0], 200);
   assert.equal((await ghi(chu, 'cs/FLC/kythu/K1', { trangThai: 'nhap' }, c.rev))[0], 200);
 });
+test('khóa sổ: đang khóa không ghi được, mở phải có lý do, không xóa được lịch sử', async () => {
+  const kt = (await vao('ktoan')).ck, chu = (await vao('chu')).ck, k = 'cs/FLC/khoaso/ta_2027-01', a = 'cs/FLC/tienan/KS';
+  const [, t] = await ghi(kt, a, { ma: 'KS', months: { '2027-01': { cp: 1 } } });
+  const L = [{ viec: 'Khóa sổ', luc: 'x', lyDo: '' }]; const [m, r] = await ghi(kt, k, { khoa: true, lichSu: L }); assert.equal(m, 200);
+  assert.equal((await ghi(chu, a, { ma: 'KS', months: { '2027-01': { cp: 2 } } }, t.rev))[0], 403);
+  const [m2, t2] = await ghi(kt, a, { ma: 'KS', months: { '2027-01': { cp: 1 }, '2027-02': { cp: 3 } } }, t.rev); assert.equal(m2, 200);   // tháng khác vẫn ghi được
+  assert.equal((await ghi(kt, k, { khoa: false, lichSu: [...L, { viec: 'Mở khóa', luc: 'y', lyDo: ' ' }] }, r.rev))[0], 400);
+  assert.equal((await ghi(chu, k, { khoa: false, lichSu: [] }, r.rev))[0], 403);
+  assert.equal((await ghi(chu, k, null, r.rev))[0], 403);
+  assert.equal((await ghi(kt, k, { khoa: false, lichSu: [...L, { viec: 'Mở khóa', luc: 'y', lyDo: 'nhập nhầm' }] }, r.rev))[0], 200);
+  assert.equal((await ghi(kt, a, { ma: 'KS', months: { '2027-01': { cp: 2 } } }, t2.rev))[0], 200);
+});
+test('kế toán chỉ được thêm tên ưu đãi, không sửa được phần khác của Cài đặt', async () => {
+  const kt = (await vao('ktoan')).ck, d = kho.doc('cfg/FLC'), c = JSON.parse(JSON.stringify(d.data));
+  const them = { ...c, dmUuDai: [...c.dmUuDai, { ma: 'MOI', ten: 'Mới', pct: 0.05 }] };
+  assert.equal((await ghi(kt, 'cfg/FLC', { ...them, PhiNopMuon: 1 }, d.rev))[0], 403);
+  assert.equal((await ghi(kt, 'cfg/FLC', { ...c, dmUuDai: [{ ...c.dmUuDai[0], pct: 0.9 }, ...them.dmUuDai.slice(1)] }, d.rev))[0], 403);
+  assert.equal((await ghi(kt, 'cfg/FLC', them, d.rev))[0], 200);
+});
 test('hai người sửa cùng lúc: người sau bị từ chối; nhật ký giữ trước–sau', async () => {
   const kt = (await vao('ktoan')).ck, chu = (await vao('chu')).ck; const p = 'cs/FLC/hs/Z';
   const [, r] = await ghi(kt, p, { hpGoc: 1 });

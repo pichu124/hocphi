@@ -2,7 +2,7 @@
    Không có máy chủ, không đăng nhập: mọi dữ liệu nằm trong IndexedDB của trình duyệt này. */
 (function () {
   const CO_SO = ['FLC', 'HK', 'KM'], TEN_DB = 'hocphi-xem-thu', NGAY_SL = 'hp_sao_luu';
-  const HOP_LE = /^(cfg\/(FLC|HK|KM)|cs\/(FLC|HK|KM)\/(hs|lichsu|kythu|kyhs|sothu|tienan|phatsinh|dongphuc)\/[A-Za-z0-9_\-.~:@+]{1,200})$/;
+  const HOP_LE = /^(cfg\/(FLC|HK|KM)|cs\/(FLC|HK|KM)\/(hs|lichsu|kythu|kyhs|sothu|tienan|phatsinh|dongphuc|khoaso)\/[A-Za-z0-9_\-.~:@+]{1,200})$/;
   const chep = o => JSON.parse(JSON.stringify(o));
   const laObj = d => d !== null && typeof d === 'object' && !Array.isArray(d);
   const chaCua = p => p.slice(0, p.lastIndexOf('/'));

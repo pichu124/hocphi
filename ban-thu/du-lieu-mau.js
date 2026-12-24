@@ -11,6 +11,8 @@ window.DU_LIEU_MAU = c => {
   hs(6, 'Bé Mẫu Hà (đi xe từ 16/02)', 'Lớp Mầm', '2023-02-09', { xeBus: 3000000, busTu: '2027-02-16' });
   hs(7, 'Bé Mẫu Khôi (nhập học 15/01)', 'Lớp Mầm', '2023-06-30', { nhapHoc: '2027-01-15', hpDenDau: '' });
   hs(8, 'Bé Mẫu Linh (còn nợ kỳ trước)', 'Lớp Chồi', '2022-04-11', { soDuDau: 2000000 });
+  hs(9, 'Bé Mẫu Minh (chưa đăng ký gói)', 'Lớp Mầm', '2023-08-08', { ky: '' });
+  hs(10, 'Bé Mẫu Nga (đã đóng trước đến 28/02)', 'Lớp Chồi', '2022-12-01', { ky: 6, hpDenDau: '2027-02-28', soDuDau: km ? -11000000 : -21000000 });
   docs[p + 'kythu/K202701'] = { ten: 'Quý I.2027', dau: '2027-01-01', cuoi: '2027-03-31', hanNop: '2027-01-08', ngayLap: '2027-01-01', truocTu: '2026-10-01', truocDen: '2026-12-31', trangThai: 'nhap', tao: '2026-12-22' };
   docs[p + 'tienan/' + a] = { ma: a, months: { '2026-11': { cp: 2, kp: 1, note: '' }, '2026-12': { cp: 3, kp: 0, note: '' } } };
   return docs;

@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const CO_SO = ['FLC', 'HK', 'KM'];
-const BANG = ['hs', 'lichsu', 'kythu', 'kyhs', 'sothu', 'tienan', 'phatsinh', 'dongphuc'];
+const BANG = ['hs', 'lichsu', 'kythu', 'kyhs', 'sothu', 'tienan', 'phatsinh', 'dongphuc', 'khoaso'];
 const VAI_TRO = { chu_truong: 'Chủ trường', ke_toan: 'Kế toán', quan_ly: 'Quản lý cơ sở' };
 const HAN_PHIEN = 12 * 3600e3;
 
@@ -64,13 +64,35 @@ function moKho(file) {
   }
 
   function duocXem(u, coSo) { if (!u.coSo.includes(coSo)) throw new LoiKho(403, 'Tài khoản không có quyền ở cơ sở này'); }
+  // kế toán được thêm dòng mới vào danh mục ưu đãi, không được sửa gì khác trong Cài đặt
+  function chiThemUuDai(cu, moi) {
+    if (!cu || !moi) return false; const a = cu.dmUuDai || [], b = moi.dmUuDai || [];
+    const con = o => { const { dmUuDai, ...x } = o; return Object.keys(x).sort().map(k => k + JSON.stringify(x[k])).join(); };
+    return Array.isArray(b) && b.length > a.length && con(cu) === con(moi) && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i]));
+  }
+  /* Khóa sổ: khoaso/ta_YYYY-MM (tiền ăn), ps_<kỳ> (phát sinh), dp_<kỳ> (đồng phục) = {khoa, lichSu:[{viec, luc, lyDo}]}.
+     Đang khóa thì không ai ghi được vào sổ; mở lại phải có lý do; lịch sử khóa/mở không xóa được. */
+  function kiemKhoaSo(coSo, bang, id, p, data) {
+    const khoa = k => ((doc(`cs/${coSo}/khoaso/${k}`) || {}).data || {}).khoa, cu = (doc(p) || {}).data;
+    const chan = k => { if (khoa(k)) throw new LoiKho(403, 'Sổ đã khóa. Bấm "Mở khóa" và ghi lý do trước khi sửa'); };
+    if (bang === 'khoaso') {
+      const a = (cu || {}).lichSu || [], b = (data || {}).lichSu;
+      if (!Array.isArray(b) || b.length !== a.length + 1 || a.some((x, i) => JSON.stringify(x) !== JSON.stringify(b[i]))) throw new LoiKho(403, 'Lịch sử khóa sổ không được sửa hoặc xóa');
+      if (cu && cu.khoa && !data.khoa && !String(b[b.length - 1].lyDo || '').trim()) throw new LoiKho(400, 'Mở khóa sổ phải ghi lý do');
+    } else if (bang === 'tienan') {
+      const a = (cu || {}).months || {}, b = (data || {}).months || {};
+      for (const m of new Set([...Object.keys(a), ...Object.keys(b)])) if (JSON.stringify(a[m]) !== JSON.stringify(b[m])) chan('ta_' + m);
+    } else if (bang === 'phatsinh') chan('ps_' + id.split('__')[0]);
+    else if (bang === 'dongphuc') for (const d of [data, cu]) if (d) chan('dp_' + d.kyId);
+  }
   // README mục "Phân quyền"
   function kiemQuyenGhi(u, p, data) {
     const { coSo, bang, id } = tachDuongDan(p); duocXem(u, coSo);
+    kiemKhoaSo(coSo, bang, id, p, data);
     if (u.vaiTro === 'chu_truong') return;
-    if (u.vaiTro === 'quan_ly') { if (bang === 'tienan' && data !== null) return; throw new LoiKho(403, 'Quản lý cơ sở chỉ được ghi Sổ tiền ăn'); }
+    if (u.vaiTro === 'quan_ly') { if (data !== null && (bang === 'tienan' || (bang === 'khoaso' && id.startsWith('ta_')))) return; throw new LoiKho(403, 'Quản lý cơ sở chỉ được ghi Sổ tiền ăn'); }
     if (u.vaiTro !== 'ke_toan') throw new LoiKho(403, 'Không có quyền');
-    if (bang === 'cfg') throw new LoiKho(403, 'Chỉ Chủ trường được sửa Cài đặt');
+    if (bang === 'cfg' && !chiThemUuDai((doc(p) || {}).data, data)) throw new LoiKho(403, 'Chỉ Chủ trường được sửa Cài đặt');
     if (data === null && ['hs', 'sothu', 'lichsu', 'tienan'].includes(bang)) throw new LoiKho(403, 'Chỉ Chủ trường được xóa mục này');
     const chot = kyId => ((doc(`cs/${coSo}/kythu/${kyId}`) || {}).data || {}).trangThai === 'chot';
     if (bang === 'kythu' && chot(id)) throw new LoiKho(403, 'Kỳ đã chốt, chỉ Chủ trường được mở lại hoặc sửa');

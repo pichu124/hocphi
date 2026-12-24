@@ -1,6 +1,6 @@
 # Phần mềm tính và theo dõi học phí – Casa dei Bambini
 
-Phần mềm quản lý học phí cho 3 cơ sở (mã trong phần mềm: **FLC**, **HK**, **KM**): cài đặt biểu phí và ưu đãi, hồ sơ học sinh, sổ tiền ăn, kỳ thu, in biểu phí PDF gửi phụ huynh, xuất bảng kê hóa đơn MISA, thu tiền, công nợ, dự toán, tư vấn phụ huynh, sổ quyết định riêng.
+Phần mềm quản lý học phí cho 3 cơ sở (mã trong phần mềm: **FLC**, **HK**, **KM**): cài đặt biểu phí và ưu đãi, hồ sơ học sinh, sổ tiền ăn, kỳ thu, in biểu phí PDF gửi phụ huynh, xuất bảng kê hóa đơn MISA, thu tiền, công nợ, theo dõi học phí và doanh thu, dự toán, biểu phí nhập học cho phụ huynh mới, sổ quyết định riêng.
 
 Gốc: `tuyensinh-casa/hoc-phi` (bản chạy trên claude.ai). Bản này đã có máy chủ, đăng nhập, phân quyền, nhật ký và sao lưu riêng, chạy độc lập. Kết quả rà soát: `docs/Ra_soat_ma_nguon.md`.
 
@@ -17,7 +17,7 @@ npm run quan-tri -- tao chutruong "Họ Tên" chu_truong FLC,HK,KM   # in ra m�
 npm start                                                          # mở http://localhost:3000
 ```
 
-Lần chạy đầu tự tạo cài đặt mẫu cho 3 cơ sở theo `docs/Quy_tac_...md`. **Phải kiểm tra và điền thêm** trong mục Cài đặt: địa chỉ, tài khoản ngân hàng, mã MISA, đồng phục, ngày lễ còn lại của năm (mẫu chỉ có 01/01 và 5 ngày Tết 2027).
+Lần chạy đầu tự tạo cài đặt mẫu cho 3 cơ sở theo `docs/Quy_tac_...md`. **Phải kiểm tra và điền thêm** trong mục Cài đặt: địa chỉ, tài khoản ngân hàng (mã QR lấy từ đây), logo, ảnh chữ ký, mã MISA, đồng phục. Danh sách ngày lễ chỉ dùng để đếm hạn nộp của bé đóng theo tháng.
 
 Kiểm thử: `npm test` (ví dụ trong quy tắc + máy chủ). Hai kịch bản in kết quả của bản gốc: `npm ci`, rồi `npm run test:engine`, `npm run test:giao-dien`.
 
@@ -46,8 +46,9 @@ server/quan-tri.js     Lệnh quản trị (tài khoản, nạp/xuất, nhật k
 server/cai-dat-mau.js  Cài đặt ban đầu theo quy tắc 2026-2027
 web/engine.js          BỘ MÁY TÍNH PHÍ
 web/app.js             Toàn bộ màn hình
+web/vietqr.js          Mã VietQR chuyển khoản, tạo ngay trên máy
 web/kho-du-lieu.js     Nối app.js với máy chủ
-web/lib/               Thư viện Excel, PDF, phông chữ (không tải từ Internet)
+web/lib/               Thư viện Excel, PDF, mã QR, phông chữ (không tải từ Internet)
 ```
 
 **Không sửa `engine.js` khi chưa có quyết định của nhà trường**: đây là phần quyết định số tiền thu phụ huynh.
@@ -63,13 +64,14 @@ Dữ liệu là các **tài liệu JSON** đặt theo đường dẫn. Mỗi cơ
 | Đường dẫn | Nội dung | Khóa (id) |
 |---|---|---|
 | `cfg/{coSo}` | Cài đặt của cơ sở: năm học, đơn giá (`coSo.{cs}.tienAn, dgNgay, pttMoi, hlMoi`), `PTT_Cu/HL_Cu/PTT_Thang/HL_Thang`, `chinhSach[]` (gói 3/6/12 tháng: % giảm, trần, số ưu đãi tối đa), `dmUuDai[]` (danh mục ưu đãi + số QĐ), `chuongTrinh[]`, `ngayLe[]`, `hangHoa[]` (đồng phục), phí trông muộn `TM*`, mã MISA `M_*`, làm tròn `LamTron` | 1 tài liệu / cơ sở |
-| `cs/{coSo}/hs/{maHS}` | Hồ sơ + học phí từng bé: `ma, ten, lop, ngaySinh, nhapHoc, raTruong, trangThai` (Đang học / Bảo lưu / Nghỉ học), `blTu/blDen`, `hpGoc, ky` (kỳ đóng 1/3/6/12), `uuDai[]` (mã, %, từ–đến, số QĐ, ngày ký, người duyệt, ghi chú), `qdKhac[]`, trần riêng `capChung/nChung/capDB/nDB`, `hpCoDinh`, `xeBus, busTu, busDen` (đi xe từ–đến), `busHoan` (`co` = trường duyệt hoàn khi hủy), số dư đầu kỳ `hpDenDau, soDuDau, soDuNote`, thông tin hóa đơn `maKH, tenKH, diaChi, sdt` | mã học sinh |
-| `cs/{coSo}/kythu/{id}` | Kỳ thu: `ten, dau, cuoi, hanNop, truocTu/truocDen` (quý trước để hoàn bán trú), `trangThai` (nhap/chot), `loai: 'thang'` nếu là kỳ tháng (id `T202702`), `daXuat{maHS:{tien,ngay,lan}}` (đã gửi biểu phí lần mấy, số bao nhiêu) | `K202701`… |
+| `cs/{coSo}/hs/{maHS}` | Hồ sơ + học phí từng bé: `ma, ten, lop, ngaySinh, nhapHoc, raTruong, trangThai` (Đang học / Bảo lưu / Nghỉ học), `blTu/blDen`, `hpGoc, ky` (gói đóng 1/3/6/12, trống = chưa đăng ký), `uuDai[]` (mã, %, từ–đến, số QĐ, ngày ký, người duyệt, ghi chú), `qdKhac[]`, trần riêng `capChung/nChung/capDB/nDB`, `hpCoDinh`, `xeBus, busTu, busDen` (đi xe từ–đến), `busHoan` (`co` = trường duyệt hoàn khi hủy), số dư đầu kỳ `hpDenDau, soDuDau, soDuNote`, `soDuLa` (`hp` = học phí đóng trước, không trừ khoản khác / `thua`), `ngayCoc`, `ctNhom[]`, `ctNgoaiLe`, `kyPTT/pttThang/hlThang`, thông tin hóa đơn `maKH, tenKH, diaChi, sdt` | mã học sinh |
+| `cs/{coSo}/kythu/{id}` | Kỳ thu: `ten, dau, cuoi, hanNop, truocTu/truocDen` (quý trước để hoàn bán trú), `trangThai` (nhap/chot), `loai: 'thang'` nếu là kỳ tháng (id `T202702`), `chonKy{maHS: 3/6/12/'PA'}` (gói chọn riêng kỳ này), `daXuat{maHS:{tien,ngay,lan}}` (đã gửi biểu phí lần mấy, số bao nhiêu) | `K202701`… |
 | `cs/{coSo}/kyhs/{kyId}__{maHS}` | **Biểu phí đã chốt** của 1 bé trong 1 kỳ (ảnh chụp cố định kết quả `billing`, kèm `noTruoc, ngayChot`). Sau khi chốt, sửa hồ sơ không làm đổi số kỳ này | |
 | `cs/{coSo}/sothu/{id}` | Khoản đã thu: `ngay, ma, tien, hinhThuc, kyId` (`'DAU'` = trả nợ đầu kỳ), `note, nguon` | |
 | `cs/{coSo}/tienan/{maHS}` | Sổ ăn: `months{'YYYY-MM': {cp, kp, an, note}}` (ngày nghỉ có phép / không phép / ăn thực tế) | mã học sinh |
 | `cs/{coSo}/phatsinh/{kyId}__{maHS}` | Phát sinh trong kỳ: trông muộn, nộp muộn, điều chỉnh PTT/HL, hoàn khác… | |
 | `cs/{coSo}/dongphuc/{id}` | Đồng phục đã giao: `ngay, ma, hh, ten, dvt, sl, gia, kyId` | |
+| `cs/{coSo}/khoaso/{id}` | Khóa sổ `ta_YYYY-MM` (tiền ăn), `ps_{kyId}` (phát sinh), `dp_{kyId}` (đồng phục): `khoa, lichSu[{viec, luc, lyDo, nguoi}]`. Đang khóa thì máy chủ từ chối ghi vào sổ | |
 | `cs/{coSo}/lichsu/{id}` | Ngày "đã đóng HP đến" chuyển từ file Excel cũ (`ma, den`) | |
 
 Ngày lưu dạng chuỗi `YYYY-MM-DD`, tiền là số nguyên đồng.
@@ -81,8 +83,8 @@ Ngày lưu dạng chuỗi `YYYY-MM-DD`, tiền là số nguyên đồng.
 | Vai trò | Được làm |
 |---|---|
 | `chu_truong` | Mọi việc ở các cơ sở được giao |
-| `ke_toan` | Ghi mọi mục, trừ Cài đặt. Không xóa hồ sơ, khoản thu, sổ ăn. Không mở lại hay sửa kỳ đã chốt (chỉ được chốt bổ sung bé mới) |
-| `quan_ly` | Xem tất cả, chỉ ghi Sổ tiền ăn |
+| `ke_toan` | Ghi mọi mục, trừ Cài đặt (chỉ được thêm tên ưu đãi mới vào danh mục). Không xóa hồ sơ, khoản thu, sổ ăn. Không mở lại hay sửa kỳ đã chốt (chỉ được chốt bổ sung bé mới) |
+| `quan_ly` | Xem tất cả, chỉ ghi và khóa Sổ tiền ăn |
 
 - Mỗi người một tài khoản. Phiên hết hạn sau 12 giờ.
 - Mọi lần ghi/xóa đều vào nhật ký kèm giá trị trước và sau: `quan-tri nhat-ky cs/FLC/hs/A01`.

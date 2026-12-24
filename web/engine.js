@@ -22,13 +22,13 @@
     return {
       cfg, cs, coSo,
       dau: toN(ky.dau), cuoi: toN(ky.cuoi), tenKy: ky.ten, kyId: ky.id || '',
-      thang: ky.loai === 'thang',   // kỳ tháng: chỉ thu học phí của bé đóng theo tháng (quyết định 22/12/2026)
+      thang: ky.loai === 'thang',   // kỳ tháng: tháng 2, 3 của quý, chỉ dành cho bé đóng theo tháng
       truocTu: toN(ky.truocTu || cfg.kyTruocTu), truocDen: toN(ky.truocDen || cfg.kyTruocDen),
       tienAn: num(cs.tienAn), pttMoi: num(cs.pttMoi), hlMoi: num(cs.hlMoi), dgNgay: num(cs.dgNgay),
       lamTron: cfg.LamTron == null ? -3 : num(cfg.LamTron),
       ud: Object.fromEntries((cfg.dmUuDai || []).map(u => [u.ma, u])),
       ct: Object.fromEntries((cfg.chuongTrinh || []).map(c => [c.ma, c])),
-      le: (cfg.ngayLe || []).map(toN).filter(Boolean),
+      le: (cfg.ngayLe || []).map(toN).filter(Boolean),   // chỉ để tính hạn nộp và ngày học đầu tiên của tháng, KHÔNG tự hoàn bán trú
     };
   }
 
@@ -52,15 +52,19 @@
       };
     });
   }
-  // ưu đãi theo chương trình (hạn tính từ ngày nhập học)
+  // Ngày cuối của ưu đãi "th tháng" tính từ ngày nhập học: nhập học trước ngày 10 thì tháng nhập học là tháng thứ 1,
+  // từ ngày 10 trở đi thì đếm từ tháng sau (quyết định 24/12/2026)
+  const hanThang = (tu, th) => { const [y, m, d] = ymd(tu); return mk(y, m + th + (d < 10 ? 0 : 1), 1) - 1; };
+  const ngayXetCT = h => toN(h.ngayCoc) || toN(h.nhapHoc);   // chương trình xét theo ngày đặt cọc; chưa có thì theo ngày nhập học
+  const ctConHan = (p, n) => !(p.tu && n < toN(p.tu)) && !(p.den && n > toN(p.den));
+  // ưu đãi theo chương trình
   function ctRows(C, h) {
     const p = C.ct[h.ctMa]; const nh = toN(h.nhapHoc);
     if (!p || !nh) return [];
-    const [y, m, d] = ymd(nh);
-    return (p.items || []).filter(i => i.ud).map(i => {
+    return (p.items || []).filter(i => i.ud && hopNhom(i, h)).map(i => {
       const dd = C.ud[i.ud] || {};
       const th = num(i.thang);
-      const den = th > 0 ? mk(y, m + th + (d > 1 ? 1 : 0), 1) - 1 : (i.den ? toN(i.den) : FAR);
+      const den = th > 0 ? hanThang(nh, th) : (i.den ? toN(i.den) : FAR);
       return {
         ma: i.ud, ten: dd.ten || i.ud, gd: i.gd || dd.gd || 'Riêng',
         ky: i.ky !== '' && i.ky != null ? num(i.ky) : num(dd.ky),
@@ -70,16 +74,28 @@
     });
   }
 
+  // đối tượng của 1 dòng chương trình (cá nhân / gom nhóm / giới thiệu…); trống = ai cũng được
+  const hopNhom = (i, h) => !i.nhom || (h.ctNhom || []).includes(i.nhom);
+
+  /* Chính sách chung áp cho 1 tháng. 'HIENHANH' (mặc định) = tự lấy chính sách mới nhất còn hiệu lực trong các dòng "Mọi bé";
+     chọn mã cụ thể thì chỉ lấy dòng của mã đó. Hết hạn mà chưa có chính sách mới thì vẫn theo chính sách gần nhất. */
+  function chinhSach(C, csMa, k, E) {
+    const all = (C.cfg.chinhSach || []).filter(r => num(r.ky) === k);
+    const rieng = csMa && csMa !== 'HIENHANH' ? all.filter(r => r.ma === csMa) : [];
+    const ds = (rieng.length ? rieng : all.filter(r => (r.pv == null ? (r.ma === 'HIENHANH' ? '' : 'chon') : r.pv) !== 'chon')).filter(r => toN(r.tu) <= E);
+    const con = ds.filter(r => !r.den || toN(r.den) >= E), L = con.length ? con : ds;
+    const J = Math.max(0, ...L.map(r => toN(r.tu)));
+    const dung = L.filter(r => toN(r.tu) === J), ma = (dung[dung.length - 1] || {}).ma;
+    return dung.filter(r => r.ma === ma);
+  }
+
   // Tính 1 tháng: E = ngày bắt đầu tháng (hoặc ngày bắt đầu thu), k = kỳ đóng, slot1 = tháng đầu của kỳ thu
   function month(C, h, E, k, slot1, cache) {
     const rows = cache || udRows(C, h).concat(ctRows(C, h));
     const nh = toN(h.nhapHoc);
     const namThu = nh ? Math.max(1, yearsDiff(som(nh), som(E)) + 1) : 1;
     const H = rows.some(r => r.gd === 'Đặc biệt' && r.tu <= E && r.den >= E);
-    const csMa = h.csMa || 'HIENHANH';
-    const pol = (C.cfg.chinhSach || []).filter(r => r.ma === csMa && num(r.ky) === k);
-    const J = Math.max(0, ...pol.filter(r => toN(r.tu) <= E).map(r => toN(r.tu)));
-    const polJ = pol.filter(r => toN(r.tu) === J);
+    const polJ = chinhSach(C, h.csMa, k, E);
     const Kn = Math.max(0, ...polJ.filter(r => num(r.nam) <= namThu).map(r => num(r.nam)));
     const p = H ? 0 : polJ.filter(r => num(r.nam) === Kn).reduce((s, r) => s + num(r.pct), 0);
     const maxTran = Math.max(0, ...polJ.map(r => num(r.tran)));
@@ -93,8 +109,10 @@
     const act = rows.filter(r => r.tu <= E && r.den >= E && (r.ky === 0 || r.ky === k));
     const top = act.map(r => r.pct).sort((a, b) => b - a).concat([0, 0, 0]).slice(0, 3);
     const prodN = n => top.slice(0, n).reduce((f, a) => f * (1 - a), 1);
-    const factor = p > top[N - 1] ? (1 - p) * prodN(N - 1) : prodN(N);
-    const disc = Math.min(1 - factor, cap);
+    const layCS = p > top[N - 1];
+    const factor = layCS ? (1 - p) * prodN(N - 1) : prodN(N);
+    const disc = Math.min(1 - factor, cap), chan = 1 - factor > cap + 1e-9;
+    const dung = act.filter(r => r.pct > 0).sort((a, b) => b.pct - a.pct).slice(0, layCS ? N - 1 : N);   // các ưu đãi thực sự được tính
     const fixed = num(h.hpCoDinh);
     const fee = fixed > 0 ? fixed : round(num(h.hpGoc) * (1 - disc), C.lamTron);
     let days = 0, dg = 0, amount = fee;
@@ -107,7 +125,7 @@
     }
     const text = act.map(r => `${r.ten} ${Math.round(r.pct * 100)}%` + (r.ky ? ` (đóng ${r.ky}T)` : '') + (r.denRaw && r.denRaw < FAR ? ` đến ${fmtD(r.denRaw)}` : ''))
       .concat(p > 0 ? [`Chính sách chung ${Math.round(p * 1000) / 10}%`] : []);
-    return { E, k, namThu, H, p, cap, N, top, disc, fee, days, dg, amount, text, act };
+    return { E, k, namThu, H, p: layCS ? p : 0, cap, chan, N, disc, fee, days, dg, amount, text, act, dung, fixed: fixed > 0 };
   }
   // ngày học đầu tiên của tháng chứa E: ngày T2–T6 đầu tiên không phải ngày lễ
   function firstSchoolDay(C, E) {
@@ -121,6 +139,28 @@
 
   function sum(arr, f) { return arr.reduce((s, x) => s + num(f(x)), 0); }
 
+  /* Phí phát triển trường (PTT) và học liệu (HL) thu trong khoảng [a, b]. Năm học 01/7 – 30/6.
+     Bé chọn cách đóng: 12 = cả năm vào tháng 7 (mặc định), 6 = tháng 7 và 1, 3 = đầu mỗi quý, 1 = từng tháng (mặc định của bé đóng HP theo tháng).
+     Nhập học từ tháng 8 thì tính theo tháng từ tháng nhập học. Trả về các dòng {k:'ptt'|'hl', tu, den, nam, sl, gia, tien}. */
+  function phiNam(C, h, k, a, b) {
+    const cf = C.cfg, nh = toN(h.nhapHoc), G = raTruong(h), cu = nh < toN(cf.MocHSCu);
+    const p = num(h.kyPTT) || (k === 1 ? 1 : 12), out = [];
+    const muc = [['ptt', cu ? num(cf.PTT_Cu) : C.pttMoi, num(cf.PTT_Thang), num(cf.PTT_ThangCu), num(h.pttThang)],
+      ['hl', cu ? num(cf.HL_Cu) : C.hlMoi, num(cf.HL_Thang) || num(cf.PTT_Thang), num(cf.HL_ThangCu), num(h.hlThang)]];
+    const them = (tu, den, nam, sl, i, gia) => { const tien = Math.round(sl * gia); if (tien) out.push({ k: muc[i][0], tu, den, nam, sl, gia, tien }); };
+    for (let m = som(a); m <= b; m = som(m, 1)) {
+      if (eom(m) < nh || (G && m >= G)) continue;
+      const [y, mo] = ymd(m), fy = mo >= 7 ? y : y - 1, i7 = (mo + 5) % 12;            // tháng 7 = 0
+      const caNam = nh < mk(fy, 8, 1), dau = Math.max(som(nh), mk(fy, 7, 1));
+      if (m !== Math.max(som(m, -(i7 % p)), dau)) continue;                            // chỉ thu ở tháng đầu của mỗi đợt
+      const soT = p - i7 % p, den = eom(m, soT - 1);
+      [0, 1].forEach(i => { const [, nam, thMoi, thCu, rieng] = muc[i];
+        const thang = rieng || (cu && caNam ? thCu || round(nam / 12, -3) : thMoi);
+        if (p === 1 || !caNam || rieng) them(m, den, false, soT, i, thang); else them(m, den, p === 12, 1, i, nam * p / 12); });
+    }
+    return out;
+  }
+
   // Tính cả kỳ cho 1 HS. data: {lichsu, sothu, tienan, phatsinh, dongphuc}
   function billing(C, h, data) {
     const out = { ma: h.ma, warn: [] };
@@ -131,12 +171,18 @@
     const ls = (data.lichsu || []).filter(x => x.ma === h.ma);
     const paidTo = Math.max(0, ...ls.map(x => toN(x.den)));
     out.paidTo = paidTo;
+    // bé đóng theo tháng: kỳ quý chỉ thu tháng đầu quý (mọi khoản trừ xe buýt), tháng 2 và 3 thu ở kỳ tháng (quyết định 24/12/2026)
+    const theoThang = k === 1, coKy = !C.thang || theoThang;
+    const cuoi = theoThang ? Math.min(C.cuoi, eom(C.dau)) : C.cuoi;
+    out.cuoi = cuoi;
     const J = Math.max(C.dau, paidTo + 1, nh);
     const off = (ymd(J)[1] - 1) % 3;
-    const L = k <= 1 ? 1 : k === 3 ? 3 - off : off === 0 ? k : off === 1 ? k - 1 : k + 1;
+    // gói 6, 12 tháng đóng lệch quý thì quy tròn về cuối quý; riêng lần đóng đầu của bé mới thu đúng số tháng của gói
+    const lanDau = J === nh && paidTo < nh;
+    const L = k <= 1 ? 1 : k === 3 ? 3 - off : off === 0 || lanDau ? k : off === 1 ? k - 1 : k + 1;
     const M = eom(J, L - 1);
     const Nn = G ? Math.min(M, G) : M;
-    const O = (!act || k === 0 || (C.thang && k !== 1) || J > C.cuoi || Nn < J) ? 0 : monthsBetween(J, Nn) + 1;
+    const O = (!act || k === 0 || !coKy || J > cuoi || Nn < J) ? 0 : monthsBetween(J, Nn) + 1;
     Object.assign(out, { J, L, M, N: Nn, O, G, k });
     const cache = udRows(C, h).concat(ctRows(C, h));
     out.months = [];
@@ -153,10 +199,12 @@
       if (!isDay && last && !last.day && last.price === m.fee) { last.qty++; last.den = eom(m.E); last.amount += m.amount; }
       else out.hpLines.push({ day: isDay, tu: m.E, den: eom(m.E), qty: isDay ? m.days : 1, price: isDay ? m.dg : m.fee, amount: m.amount, disc: m.disc, text: m.text });
     }
-    out.ud = out.months.length ? out.months[0].text.join('; ') + ` ⇒ giảm ${(out.months[0].disc * 100).toFixed(1)}%` : '';
+    out.udDoan = udDoan(out.months, Nn, G);
+    out.ud = out.udDoan.map(d => (out.udDoan.length > 1 ? `Từ ${fmtD(d.tu)} đến ${fmtD(d.den)}: ` : '') + (d.muc.join(', ') || 'không có ưu đãi') + (d.chan ? ` (tối đa ${d.chan})` : '')).join('; ');
     // bán trú
-    const btTo = G ? Math.min(C.cuoi, G) : C.cuoi;
-    out.btDays = act && !C.thang ? Math.max(0, netdays(Math.max(C.dau, nh), btTo) - blDays(h, Math.max(C.dau, nh), btTo)) : 0;
+    const btFrom = Math.max(C.dau, nh, data.btDaThu ? toN(data.btDaThu) + 1 : 0), btTo = G ? Math.min(cuoi, G) : cuoi;
+    out.btTu = btFrom; out.btDen = btTo;
+    out.btDays = act && coKy ? Math.max(0, netdays(btFrom, btTo) - blDays(h, btFrom, btTo)) : 0;
     out.banTru = out.btDays * C.tienAn;
     const soThangKy = monthsBetween(C.dau, C.cuoi) + 1;
     // xe buýt: thu trước cả quý, tính theo số tháng đăng ký, tròn nửa tháng (quyết định 22/12/2026)
@@ -167,19 +215,10 @@
     const ps = (data.phatsinh || []).filter(x => x.ma === h.ma && (C.kyId ? x.kyId === C.kyId : (!x.kyTen || x.kyTen === C.tenKy)));
     const P = f => sum(ps, x => x[f]);
     // PTT / học liệu
-    const [yD] = ymd(C.dau);
-    const jul = mk(yD, 7, 1), aug = mk(yD, 8, 1);
-    const inq = jul >= C.dau && jul <= C.cuoi;
-    const full = (cu, moi) => (inq && nh < aug && (!G || G > jul)) ? (nh < toN(C.cfg.MocHSCu) ? cu : moi) : 0;
-    let soThangMoi = 0;
-    if (nh >= C.dau && nh <= C.cuoi && !(inq && nh < aug)) {
-      const [y, m] = ymd(nh); const yEnd = m >= 7 ? y + 1 : y;
-      soThangMoi = (yEnd - y) * 12 + 6 - m + 1;
-    }
-    out.soThangMoi = soThangMoi;
-    const pttThang = num(C.cfg.PTT_Thang), hlThang = num(C.cfg.HL_Thang) || pttThang;
-    out.ptt = act && !C.thang ? full(num(C.cfg.PTT_Cu), C.pttMoi) + soThangMoi * pttThang + P('ptt') : act ? P('ptt') : 0;
-    out.hl = act && !C.thang ? full(num(C.cfg.HL_Cu), C.hlMoi) + soThangMoi * hlThang + P('hl') : act ? P('hl') : 0;
+    out.namRows = act && coKy ? phiNam(C, h, k, C.dau, cuoi) : [];
+    out.adjPTT = P('ptt'); out.adjHL = P('hl');
+    out.ptt = sum(out.namRows.filter(x => x.k === 'ptt'), x => x.tien) + out.adjPTT;
+    out.hl = sum(out.namRows.filter(x => x.k === 'hl'), x => x.tien) + out.adjHL;
     out.dpList = (data.dongphuc || []).filter(x => x.ma === h.ma && (C.kyId ? x.kyId === C.kyId : x.kyTen === C.tenKy));
     out.dongPhuc = sum(out.dpList, x => num(x.sl) * num(x.gia));
     const cf = C.cfg;
@@ -188,45 +227,45 @@
     out.nmDays = P('nm'); out.nopMuon = out.nmDays * num(cf.PhiNopMuon);
     out.khac = P('khac'); out.khacND = ps.map(x => x.khacND).filter(Boolean).join(', ');
     // xe buýt kỳ trước: đăng ký thêm giữa kỳ thì thu thêm; hủy, bảo lưu, nghỉ học thì KHÔNG hoàn, trừ khi trường duyệt (h.busHoan)
-    const kt1 = C.truocTu || som(C.dau, -3), kt2 = C.truocDen || C.dau - 1;
-    const tr = C.thang ? null : data.truoc;   // biểu phí kỳ trước của bé: {btDays, bus, busThang}; null = kỳ trước không có trong phần mềm
+    const qt1 = C.truocTu || som(C.dau, -3), qt2 = C.truocDen || C.dau - 1;
+    const tr0 = data.truoc, tr = C.thang ? null : tr0;   // biểu phí kỳ trước của bé: {btDays, tu, den, bus, busThang}; null = kỳ trước không có trong phần mềm
     out.busDCThang = 0; out.busDCGia = 0; out.busKhongHoan = 0;
     if (tr && num(h.xeBus)) {
-      const daThu = num(tr.busThang), d = busMonths(h, kt1, kt2) - daThu;
+      const daThu = num(tr.busThang), d = busMonths(h, qt1, qt2) - daThu;
       if (d < 0 && !h.busHoan) out.busKhongHoan = -d;
-      else if (d < 0 || (d > 0 && h.busTu && toN(h.busTu) >= kt1)) { out.busDCThang = d; out.busDCGia = daThu ? num(tr.bus) / daThu : num(h.xeBus); }
+      else if (d < 0 || (d > 0 && h.busTu && toN(h.busTu) >= qt1)) { out.busDCThang = d; out.busDCGia = daThu ? num(tr.bus) / daThu : num(h.xeBus); }
     }
     out.busDC = out.busDCThang * out.busDCGia;   // dương: thu thêm, âm: hoàn
     out.tongThu = out.hp + out.banTru + out.bus + Math.max(0, out.busDC) + out.ptt + out.hl + out.dongPhuc + out.trongMuon + out.nopMuon + out.khac;
-    // hoàn bán trú: tháng của kỳ trước
-    out.kt1 = kt1; out.kt2 = kt2;
+    /* Hoàn bán trú của lần thu trước: quý trước, hoặc tháng trước nếu bé đóng theo tháng.
+       Ngày lễ KHÔNG tự hoàn: văn phòng cộng ngày lễ vào ô "Nghỉ có phép" của Sổ tiền ăn (quyết định 24/12/2026). */
+    const kt1 = tr0 && tr0.tu ? toN(tr0.tu) : theoThang ? som(C.dau, -1) : qt1, kt2 = tr0 && tr0.den ? toN(tr0.den) : theoThang ? C.dau - 1 : qt2;
+    out.kt1 = kt1; out.kt2 = kt2; out.qt1 = qt1; out.qt2 = qt2;
     const ta = (data.tienan || {})[h.ma] || {};
     const nghi = h.trangThai === 'Nghỉ học', bl = blRange(h);
-    const coLe = act || h.raTruong || (h.trangThai === 'Ra trường' && G) || (bl && h.trangThai === 'Bảo lưu');
-    let cp = 0, le = 0, an = 0, coAn = false; out.thieuAn = [];
-    if (!C.thang) for (let m0 = som(kt1); m0 <= kt2; m0 = som(m0, 1)) {
-      const key = toS(m0).slice(0, 7), r = ta[key] || {}, l = coLe ? holidaysIn(C, h, m0) : 0;
-      const hoc = schoolDays(C, h, m0), du = netdays(Math.max(m0, nh), eom(m0));
-      cp += num(r.cp); le += l;
-      if (coNhap(r.an)) { an += num(r.an); coAn = true; }
+    let cp = 0, kp = 0, an = 0, coAn = false; out.thieuAn = []; out.lechAn = [];
+    if (coKy) for (let m0 = som(kt1); m0 <= kt2; m0 = som(m0, 1)) {
+      const key = toS(m0).slice(0, 7), r = ta[key] || {}, hoc = schoolDays(C, h, m0), du = netdays(Math.max(m0, nh), eom(m0));
+      cp += num(r.cp); kp += num(r.kp);
+      if (coNhap(r.an)) { an += num(r.an); coAn = true; if (soNgayLech(hoc, r)) out.lechAn.push(key); }
       else {
-        an += Math.max(0, hoc - l - num(r.cp));
+        an += Math.max(0, hoc - num(r.cp) - num(r.kp));
         if (hoc > 0 && hoc < du && (bl || (nghi && h.raTruong))) out.thieuAn.push(key);   // tháng học dở: cần kế toán nhập
       }
     }
-    // Bảo lưu / nghỉ học giữa kỳ, hoặc kế toán đã nhập ngày ăn thực tế: hoàn = ngày đã thu − ngày ăn thực tế (quyết định 22/12/2026)
-    const giuaKy = (bl && bl[0] <= kt2 && bl[1] >= kt1) || (nghi && h.raTruong && G >= kt1 && G < kt2);
+    // Bảo lưu / nghỉ học giữa kỳ: hoàn = ngày đã thu − ngày ăn thực tế − ngày nghỉ không phép
+    const giuaKy = (bl && bl[0] <= kt2 && bl[1] >= kt1) || (nghi && h.raTruong && G >= kt1 && G < kt2) || (coAn && !act);
     out.dcDays = 0;
-    if (!C.thang && (coAn || giuaKy)) {
+    if (coKy && giuaKy) {
       // kỳ trước không có trong phần mềm (kỳ đầu tiên): coi như đã thu đủ kỳ, trừ khi bé vốn đã bảo lưu/nghỉ từ trước kỳ đó
-      const daThu = tr ? num(tr.btDays) : (bl && bl[0] <= kt1) || (nghi && G && G < kt1) ? 0
+      const daThu = tr0 ? num(tr0.btDays) : (bl && bl[0] <= kt1) || (nghi && G && G < kt1) ? 0
         : netdays(Math.max(kt1, nh), nghi || !G ? kt2 : Math.min(kt2, G));
-      out.daThuBT = daThu; out.dcDays = daThu - an - cp - le;
+      out.daThuBT = daThu; out.dcDays = daThu - an - cp - kp;
     }
     if (!out.dcDays) out.thieuAn = out.daThuBT ? out.thieuAn : [];
     cp += P('adjCP');
-    out.cpDays = cp; out.leDays = le;
-    out.hoanBT = (cp + le + out.dcDays) * C.tienAn;
+    out.cpDays = cp;
+    out.hoanBT = (cp + out.dcDays) * C.tienAn;
     out.hoanKhac = P('hoan'); out.hoanND = ps.map(x => x.hoanND).filter(Boolean).join(', ');
     out.tongHoan = out.hoanBT + out.hoanKhac + Math.max(0, -out.busDC);
     out.phaiNop = out.tongThu - out.tongHoan;
@@ -237,23 +276,33 @@
     // cảnh báo
     const w = out.warn;
     if (!num(h.hpGoc) && !num(h.hpCoDinh)) w.push('Thiếu HP gốc');
-    if (act && !k) w.push('Thiếu kỳ đóng');
     const levels = new Set(out.months.filter(m => !m.days).map(m => m.fee));
     if (O > 0 && levels.size > 1) w.push('HP đổi mức trong kỳ (ưu đãi bắt đầu/hết hạn)');
     if (act && !G) w.push('Chưa có ngày sinh');
     if (h.trangThai === 'Bảo lưu' && !h.blTu) w.push('Bảo lưu: chưa nhập ngày bảo lưu từ/đến');
-    if (h.trangThai === 'Nghỉ học' && !h.raTruong && C.le.some(x => x >= kt1 && x <= kt2 && x >= nh)) w.push('Nghỉ học: chưa nhập ngày nghỉ (ô Ngày ra trường) nên chưa hoàn ngày lễ quý cuối');
+    if (h.trangThai === 'Nghỉ học' && !h.raTruong) w.push('Nghỉ học: chưa nhập ngày nghỉ (ô Ngày ra trường)');
     if (O > 0 && Nn < M) w.push('Năm cuối: rút kỳ đến ngày ra trường');
-    if (act && O === 0 && J > C.cuoi) w.push('Đã đóng HP hết kỳ này');
+    if (act && O === 0 && J > cuoi) w.push('Đã đóng HP hết kỳ này');
     if (out.phaiNop !== 0 && !h.maKH) w.push('Chưa có mã KH MISA');
     if (h.ctMa) {
       const p = C.ct[h.ctMa];
       if (!p) w.push('Mã chương trình UĐ sai');
-      else if ((p.tu && nh < toN(p.tu)) || (p.den && nh > toN(p.den))) w.push('Ngày nhập học ngoài thời gian chương trình');
+      else if (!h.ctNgoaiLe && !ctConHan(p, ngayXetCT(h))) w.push(`${h.ngayCoc ? 'Ngày đặt cọc' : 'Ngày nhập học (chưa nhập ngày đặt cọc)'} ngoài thời gian chương trình. Là ngoại lệ thì tích "Ngoại lệ" ở trang ưu đãi của bé`);
     }
-        return out;
+    return out;
   }
 
+  // Các đoạn ưu đãi của kỳ học phí, để ghi lên biểu phí: [{tu, den, muc:['Cư dân tòa nhà 5%'], chan:'15%'}]
+  function udDoan(months, het, G) {
+    const L = [], pc = x => String(Math.round(x * 1000) / 10).replace('.', ',') + '%';
+    for (const m of months) {
+      const key = m.fixed ? '' : m.dung.map(r => r.ma + r.pct + r.nguon).join('|') + '#' + m.p + '#' + m.chan, last = L[L.length - 1];
+      if (last && last.key === key) { last.den = Math.min(eom(m.E), het); last.m.push(m); } else L.push({ key, tu: m.E, den: Math.min(eom(m.E), het), m: [m] });
+    }
+    return L.map(d => { const m = d.m[0], han = r => (r.den >= FAR || (G && r.den >= G) ? ' đến khi ra trường' : ' đến ' + fmtD(r.den));
+      const muc = m.fixed ? [] : m.dung.map(r => `${r.ten} ${pc(r.pct)}${L.length > 1 ? '' : han(r)}`).concat(m.p ? [`Đóng ${m.k} tháng ${pc(m.p)} (chính sách hiện hành)`] : []);
+      return { tu: d.tu, den: d.den, muc, chan: m.chan && !m.fixed ? pc(m.cap) : '' }; });
+  }
   const coNhap = v => v !== undefined && v !== null && v !== '';
   // Số tháng đăng ký xe trong [a, b], tính tròn theo nửa tháng (01–15 và 16–cuối tháng), không tính theo ngày.
   // Xe buýt không được bảo lưu nên không trừ tháng bảo lưu.
@@ -269,12 +318,8 @@
     while (n > 0) { d++; if (wd(d) < 6 && !le.includes(d)) n--; }
     return d;
   }
-  function holidaysIn(C, h, m0) {
-    const nh = toN(h.nhapHoc), G = raTruong(h) || FAR;
-    const a = Math.max(m0, nh), b = Math.min(eom(m0), G);
-    const bl = blRange(h);
-    return C.le.filter(x => x >= a && x <= b && wd(x) < 6 && !(bl && x >= bl[0] && x <= bl[1])).length;
-  }
+  // Sổ tiền ăn 1 tháng: (có phép + không phép + ăn thực tế) − số ngày học của tháng (kể cả lễ). 0 = khớp, > 0 = thừa, < 0 = thiếu
+  function soNgayLech(hoc, r) { const n = num(r.cp) + num(r.kp); return coNhap(r.an) ? n + num(r.an) - hoc : Math.max(0, n - hoc); }
   function blDays(h, a, b) {
     const bl = blRange(h); if (!bl) return 0;
     return netdays(Math.max(a, bl[0]), Math.min(b, bl[1]));
@@ -293,30 +338,12 @@
     const kk = k || num(h.ky) || 3;
     for (let i = 0; i < n; i++) {
       if (G && E > G) break;
-      res.push(month(C, h, E, kk, false, cache));
+      res.push(month(C, h, Math.max(E, nh), kk, false, cache));   // tháng đầu xét ưu đãi từ ngày nhập học
       E = som(E, 1);
     }
     return res;
   }
 
-  // tư vấn: so sánh 3/6/12 với danh sách ưu đãi (đã chọn) – tính như sheet TuVanPH
-  function advise(C, base, csMa, namThu, E, rows, special, capDB, nDB, k) {
-    const pol = (C.cfg.chinhSach || []).filter(r => r.ma === (csMa || 'HIENHANH') && num(r.ky) === k);
-    const J = Math.max(0, ...pol.filter(r => toN(r.tu) <= E).map(r => toN(r.tu)));
-    const polJ = pol.filter(r => toN(r.tu) === J);
-    const Kn = Math.max(0, ...polJ.filter(r => num(r.nam) <= namThu).map(r => num(r.nam)));
-    const p = special ? 0 : polJ.filter(r => num(r.nam) === Kn).reduce((s, r) => s + num(r.pct), 0);
-    const maxTran = Math.max(0, ...polJ.map(r => num(r.tran))); const maxSo = Math.max(0, ...polJ.map(r => num(r.soUD)));
-    const cap = special ? (capDB || 0.25) : (maxTran || 1);
-    const N = Math.max(1, Math.min(3, special ? (nDB || 2) : (maxSo || 2)));
-    const top = rows.filter(r => !(r.gd === 'Đặc biệt' && !special) && (!r.ky || r.ky === k)).map(r => r.pct).sort((a, b) => b - a).concat([0, 0, 0]).slice(0, 3);
-    const prodN = n => top.slice(0, n).reduce((f, a) => f * (1 - a), 1);
-    const factor = p > top[N - 1] ? (1 - p) * prodN(N - 1) : prodN(N);
-    const disc = Math.min(1 - factor, cap);
-    const fee = round(base * (1 - disc), C.lamTron);
-    return { k, p, cap, N, disc, fee, per: fee * k, year: fee * 12 };
-  }
-
-  const API = { toN, toS, ymd, mk, eom, som, wd, netdays, monthsBetween, round, num, fmtD, ctx, raTruong, udRows, ctRows, month, billing, holidaysIn, schoolDays, busMonths, workdaysAfter, roadmap, advise, FAR, PAST };
+  const API = { toN, toS, ymd, mk, eom, som, wd, netdays, monthsBetween, round, num, fmtD, ctx, raTruong, udRows, ctRows, hanThang, ngayXetCT, ctConHan, hopNhom, month, billing, soNgayLech, schoolDays, busMonths, workdaysAfter, roadmap, FAR, PAST };
   if (typeof module !== 'undefined') module.exports = API; else root.HP = API;
 })(this);
