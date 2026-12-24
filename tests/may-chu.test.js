@@ -37,6 +37,18 @@ test('phân quyền theo vai trò và cơ sở', async () => {
   assert.equal((await ghi(ql, 'cs/FLC/tienan/A', { ma: 'A', months: {} }))[0], 200);
   assert.equal((await ghi(chu, 'cs/FLC/hs/A', null, r.rev))[0], 200);
 });
+test('tuyển sinh: chỉ thấy cài đặt phí và phiếu tư vấn, chỉ ghi phiếu tư vấn', async () => {
+  kho.taoNguoi({ tenDn: 'sale', hoTen: 'Sale', vaiTro: 'tuyen_sinh', coSo: ['FLC'], mk: MK });
+  const s = (await vao('sale')).ck, kt = (await vao('ktoan')).ck;
+  await ghi(kt, 'cs/FLC/hs/BIMAT', { ma: 'BIMAT' });
+  const [, r] = await lay(s, '/api/thay-doi?coSo=FLC'), j = await r.json();
+  assert.deepEqual(j.docs.map(d => d.path), ['cfg/FLC']); assert.equal(j.docs[0].data.misaDV, undefined);
+  assert.equal((await lay(s, '/api/doc?path=cs/FLC/hs/BIMAT'))[0], 403); assert.equal((await lay(s, '/api/doc?path=cs/HK/tuvan/P1'))[0], 403);
+  assert.equal((await ghi(s, 'cs/FLC/hs/X', { ma: 'X' }))[0], 403);
+  const [m, a] = await ghi(s, 'cs/FLC/tuvan/P1', { ten: 'Bé', maHS: '' }); assert.equal(m, 200);
+  const [, b] = await ghi(kt, 'cs/FLC/tuvan/P1', { ten: 'Bé', maHS: 'A9' }, a.rev);
+  assert.equal((await ghi(s, 'cs/FLC/tuvan/P1', null, b.rev))[0], 403);
+});
 test('kỳ đã chốt: kế toán chỉ được chốt bổ sung bé mới', async () => {
   const kt = (await vao('ktoan')).ck, chu = (await vao('chu')).ck;
   const [, k] = await ghi(kt, 'cs/FLC/kythu/K1', { trangThai: 'nhap' });

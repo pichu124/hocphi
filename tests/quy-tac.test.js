@@ -182,3 +182,25 @@ test('2.3 ưu đãi ghi bằng tiền', () => {
   const x = b({ uuDai: [{ ma: 'C79', den: '2026-08-31' }] }); assert.deepEqual(x.months.map(m => m.fee), [7900000, 7900000, 10500000]); assert.equal(x.udDoan[0].muc[0], 'C79 học phí còn 7.900.000đ/tháng');
   const m = b({ nhapHoc: '2027-01-15', uuDai: ud('C79') }, ['2027-01-01', '2027-03-31']).months; assert.deepEqual([m[0].days, m[0].dg, m[1].fee], [11, Math.round(480000 * 7.9 / 10.5), 7900000]);
 });
+test('2.3 ưu đãi đặc biệt chỉ thay chính sách hiện hành khi đúng gói đang đóng', () => {
+  const uuDai = [{ ma: 'CUDAN' }, { ma: 'ACEG12', gd: 'Đặc biệt', ky: 12, pct: 0.15, den: '2027-07-31' }], p = ky => { const m = tinh('HK', 'Q1', { ky, den: '2026-12-31', capChung: 0.15, uuDai }).months[0]; return [m.H, m.p, m.fee]; };
+  assert.deepEqual(p(6), [false, 0.04, 9576000]);    // cư dân 5% nối tiếp chính sách gói 6 tháng 4%
+  assert.deepEqual(p(3), [false, 0, 9975000]);
+  assert.deepEqual(p(12), [true, 0, 8479000]);       // đúng gói 12 tháng: 15% + 5%, không cộng chính sách 10%
+});
+test('2.3 ưu đãi trừ vào khoản nhập học: đúng khoản, không trừ học phí, không âm', () => {
+  const c = mau('HK'); c.dmUuDai.push({ ma: 'GD', ten: 'Miễn phí ghi danh', khoan: 'phiGhiDanh', kt: 'giam', tien: 5000000, gd: 'Đặc biệt' }, { ma: 'DP', ten: 'Giảm đồng phục', khoan: 'phiDongPhuc', pct: 0.5, ky: 12 });
+  c.chuongTrinh = [{ ma: 'CT', ten: 'Chào xuân', items: [{ ud: 'DP' }], qua: [{ khoan: 'phiCoc', kyTu: '6', chu: 'Miễn đặt cọc' }] }];
+  const h = { ma: 'X', trangThai: 'Đang học', hpGoc: 10500000, nhapHoc: '2027-01-04', ctMa: 'CT', ky: 12, uuDai: [{ ma: 'GD' }] }, C = HP.ctx(c, 'HK', { id: 'Q', ten: 'Q', dau: '2027-01-01', cuoi: '2027-03-31' });
+  assert.equal(HP.billing(C, h, {}).months[0].fee, 9450000);   // chỉ còn chính sách gói 12 tháng
+  const giam = (k, khoan, gia) => HP.giamKhoan(HP.uuDaiKhoan(C, h, k), khoan, gia).map(x => x.giam);
+  assert.deepEqual([giam(12, 'phiGhiDanh', 5000000), giam(12, 'phiGhiDanh', 3000000), giam(12, 'phiDongPhuc', 2800000), giam(6, 'phiDongPhuc', 2800000), giam(6, 'phiCoc', 5000000), giam(3, 'phiCoc', 5000000)], [[5000000], [3000000], [1400000], [], [5000000], []]);
+  assert.equal(HP.chuMuc({ khoan: 'phiGhiDanh', kt: 'giam', tien: 5000000 }), 'giảm 5.000.000đ');
+});
+test('2.7 khoản nộp khi nhập học chỉ thu 1 lần, ở kỳ chứa ngày nhập học', () => {
+  const phiNH = [{ khoan: 'phiGhiDanh', ten: 'Ghi danh', gia: 5000000, giam: 5000000 }, { khoan: 'phiCoc', ten: 'Đặt cọc', gia: 5000000, giam: 0 }], h = { nhapHoc: '2027-02-15', phiNH };
+  assert.equal(tinh('HK', 'Q1', h).phiNH, 5000000);
+  assert.equal(tinh('HK', 'Q1', { ...h, nhapHoc: '2027-04-05' }).phiNH, 0);
+  assert.equal(tinh('HK', 'Q2', h, { phiNHXong: true }).phiNH, 0);
+  assert.equal(tinh('HK', 'Q1', { ...h, ky: 1 }).phiNH, 0);   // đóng theo tháng: thu ở kỳ tháng 2
+});

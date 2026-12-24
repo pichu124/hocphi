@@ -7,8 +7,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const CO_SO = ['FLC', 'HK', 'KM'];
-const BANG = ['hs', 'lichsu', 'kythu', 'kyhs', 'sothu', 'tienan', 'phatsinh', 'dongphuc', 'khoaso'];
-const VAI_TRO = { chu_truong: 'Chủ trường', ke_toan: 'Kế toán', quan_ly: 'Quản lý cơ sở' };
+const BANG = ['hs', 'lichsu', 'kythu', 'kyhs', 'sothu', 'tienan', 'phatsinh', 'dongphuc', 'khoaso', 'tuvan'];
+const VAI_TRO = { chu_truong: 'Chủ trường', ke_toan: 'Kế toán', quan_ly: 'Quản lý cơ sở', tuyen_sinh: 'Tuyển sinh' };
+// tuyển sinh chỉ thấy cài đặt phí (đã bỏ phần kế toán) và phiếu tư vấn, không thấy học sinh hay công nợ
+const SALE_XEM = ['cfg', 'tuvan'];
+const cfgSale = c => { const o = {}; for (const k in c) if (!/^(M_|ChuKy$|misaDV$|hangHoa$|TM\d$)/.test(k)) o[k] = c[k]; return o; };
 const HAN_PHIEN = 12 * 3600e3;
 
 class LoiKho extends Error { constructor(ma, msg) { super(msg); this.ma = ma; } }
@@ -91,6 +94,11 @@ function moKho(file) {
     kiemKhoaSo(coSo, bang, id, p, data);
     if (u.vaiTro === 'chu_truong') return;
     if (u.vaiTro === 'quan_ly') { if (data !== null && (bang === 'tienan' || (bang === 'khoaso' && id.startsWith('ta_')))) return; throw new LoiKho(403, 'Quản lý cơ sở chỉ được ghi Sổ tiền ăn'); }
+    if (u.vaiTro === 'tuyen_sinh') {
+      if (bang !== 'tuvan') throw new LoiKho(403, 'Tuyển sinh chỉ được ghi phiếu tư vấn');
+      if (((doc(p) || {}).data || {}).maHS || (data || {}).maHS) throw new LoiKho(403, 'Phiếu này đã chuyển thành học sinh, không sửa được');
+      return;
+    }
     if (u.vaiTro !== 'ke_toan') throw new LoiKho(403, 'Không có quyền');
     if (bang === 'cfg' && !chiThemUuDai((doc(p) || {}).data, data)) throw new LoiKho(403, 'Chỉ Chủ trường được sửa Cài đặt');
     if (data === null && ['hs', 'sothu', 'lichsu', 'tienan'].includes(bang)) throw new LoiKho(403, 'Chỉ Chủ trường được xóa mục này');
@@ -120,8 +128,11 @@ function moKho(file) {
     db, doc, tachDuongDan, duocXem, kiemQuyenGhi, dungMk, datMk,
     ghi: (p, data, u, revGoc) => giaoDich(() => { kiemQuyenGhi(u, p, data); return luu(p, data, u.tenDn, revGoc); }),
     napNhieu: (docs, nguoi) => giaoDich(() => { for (const [p, d] of Object.entries(docs)) luu(p, d, nguoi); return Object.keys(docs).length; }),
-    thayDoi: (coSo, tu) => {
-      const docs = q.sync.all(coSo, tu).filter(r => tu || r.data != null).map(r => ({ path: r.path, rev: r.rev, data: r.data == null ? null : JSON.parse(r.data) }));
+    // u: người đang xem (bỏ trống khi máy chủ tự gọi)
+    docCho: (p, u) => { const { coSo, bang } = tachDuongDan(p); duocXem(u, coSo); const d = doc(p); if (u.vaiTro !== 'tuyen_sinh') return d; if (!SALE_XEM.includes(bang)) throw new LoiKho(403, 'Tài khoản không có quyền xem mục này'); return d && bang === 'cfg' ? { ...d, data: cfgSale(d.data) } : d; },
+    thayDoi: (coSo, tu, u) => {
+      const sale = u && u.vaiTro === 'tuyen_sinh';
+      const docs = q.sync.all(coSo, tu).filter(r => (tu || r.data != null) && (!sale || SALE_XEM.includes(tachDuongDan(r.path).bang))).map(r => { const data = r.data == null ? null : JSON.parse(r.data); return { path: r.path, rev: r.rev, data: sale && data && r.path.startsWith('cfg/') ? cfgSale(data) : data }; });
       return { rev: q.maxRev.get().r, docs };
     },
     taoNguoi: ({ tenDn, hoTen, vaiTro, coSo, mk }) => {

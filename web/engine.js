@@ -55,11 +55,14 @@
     return m;
   }
   const chuTien = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ/tháng';
-  const chuMuc = m => m.kt === 'giam' ? 'giảm ' + chuTien(m.tien) : m.kt === 'con' ? 'học phí còn ' + chuTien(m.tien) : String(Math.round(num(m.pct) * 1000) / 10).replace('.', ',') + '%';
+  // khoản mà ưu đãi được trừ vào: trống = học phí hằng tháng; còn lại là khoản nộp 1 lần khi nhập học
+  const KHOAN_NH = ['phiGhiDanh', 'phiCoc', 'phiDongPhuc', 'phiHocThu'];
+  const choHocPhi = d => !KHOAN_NH.includes(d.khoan);
+  const chuMuc = m => KHOAN_NH.includes(m.khoan) ? (m.kt === 'giam' ? 'giảm ' + chuTien(m.tien).slice(0, -6) : m.kt === 'con' ? 'còn ' + chuTien(m.tien).slice(0, -6) : num(m.pct) >= 1 ? 'miễn 100%' : 'giảm ' + String(Math.round(num(m.pct) * 1000) / 10).replace('.', ',') + '%') : m.kt === 'giam' ? 'giảm ' + chuTien(m.tien) : m.kt === 'con' ? 'học phí còn ' + chuTien(m.tien) : String(Math.round(num(m.pct) * 1000) / 10).replace('.', ',') + '%';
 
   // ưu đãi riêng của HS, đã điền mặc định từ danh mục
   function udRows(C, h) {
-    return (h.uuDai || []).filter(u => u.ma).map(u => {
+    return (h.uuDai || []).filter(u => u.ma && choHocPhi(C.ud[u.ma] || {})).map(u => {
       const d = C.ud[u.ma] || {};
       return {
         ma: u.ma, ten: d.ten || u.ma,
@@ -80,7 +83,7 @@
   function ctRows(C, h) {
     const p = C.ct[h.ctMa]; const nh = toN(h.nhapHoc);
     if (!p || !nh) return [];
-    return (p.items || []).filter(i => i.ud && hopNhom(i, h)).map(i => {
+    return (p.items || []).filter(i => i.ud && hopNhom(i, h) && choHocPhi(C.ud[i.ud] || {})).map(i => {
       const dd = C.ud[i.ud] || {};
       const th = num(i.thang);
       const den = th > 0 ? hanThang(nh, th) : (i.den ? toN(i.den) : FAR);
@@ -95,6 +98,23 @@
 
   // đối tượng của 1 dòng chương trình (cá nhân / gom nhóm / giới thiệu…); trống = ai cũng được
   const hopNhom = (i, h) => !i.nhom || (h.ctNhom || []).includes(i.nhom);
+
+  /* Ưu đãi trừ vào khoản nộp 1 lần khi nhập học (ghi danh, đặt cọc, đồng phục, học thử): từ danh mục (chọn riêng hoặc theo chương trình)
+     và từ mục "Miễn phí / tặng kèm" của chương trình. */
+  function uuDaiKhoan(C, h, k) {
+    const p = C.ct[h.ctMa] || {}, nh = toN(h.nhapHoc), out = [];
+    const them = (ma, ky, nguon, ...lop) => { const d = C.ud[ma] || {}; if (!choHocPhi(d) && (!num(ky) || num(ky) === k)) out.push({ ma, khoan: d.khoan, ten: d.ten || ma, ...mucUD(...lop, d), nguon }); };
+    const ky = (u, d) => u.ky !== '' && u.ky != null ? u.ky : (d || {}).ky;
+    for (const q of p.qua || []) if (KHOAN_NH.includes(q.khoan) && hopNhom(q, h) && num(q.kyTu) <= k) out.push({ ma: '', khoan: q.khoan, ten: q.chu || 'Miễn phí', kt: 'pct', pct: 1, tien: 0, nguon: 'Chương trình', qua: true });
+    for (const i of p.items || []) if (i.ud && hopNhom(i, h) && !(i.den && toN(i.den) < nh)) them(i.ud, ky(i, C.ud[i.ud]), 'Chương trình', i);
+    for (const u of h.uuDai || []) if (u.ma && !(u.tu && toN(u.tu) > nh) && !(u.den && toN(u.den) < nh)) them(u.ma, ky(u, C.ud[u.ma]), 'Riêng', u);
+    return out;
+  }
+  // số tiền từng ưu đãi trừ vào 1 khoản, trừ lần lượt trên phần còn lại nên không bao giờ âm
+  function giamKhoan(L, khoan, gia) {
+    let con = num(gia);
+    return L.filter(x => x.khoan === khoan).map(x => { const g = Math.max(0, Math.min(con, x.kt === 'giam' ? x.tien : x.kt === 'con' ? con - x.tien : Math.round(con * num(x.pct)))); con -= g; return { ...x, giam: g }; });
+  }
 
   /* Chính sách chung áp cho 1 tháng. 'HIENHANH' (mặc định) = tự lấy chính sách mới nhất còn hiệu lực trong các dòng "Mọi bé";
      chọn mã cụ thể thì chỉ lấy dòng của mã đó. Hết hạn mà chưa có chính sách mới thì vẫn theo chính sách gần nhất. */
@@ -114,7 +134,8 @@
     const rows = (cache || udRows(C, h).concat(ctRows(C, h))).filter(r => r.kt !== 'con' || r.pct > 0);
     const nh = toN(h.nhapHoc);
     const namThu = nh ? Math.max(1, yearsDiff(som(nh), som(E)) + 1) : 1;
-    const H = rows.some(r => r.gd === 'Đặc biệt' && r.tu <= E && r.den >= E);
+    // ưu đãi Đặc biệt chỉ thay chính sách hiện hành khi đúng gói đang đóng (VD "Đóng 12 tháng 15%" không chặn chính sách của gói 6 tháng)
+    const H = rows.some(r => r.gd === 'Đặc biệt' && r.tu <= E && r.den >= E && (r.ky === 0 || r.ky === k));
     const polJ = chinhSach(C, h.csMa, k, E);
     const Kn = Math.max(0, ...polJ.filter(r => num(r.nam) <= namThu).map(r => num(r.nam)));
     const p = H ? 0 : polJ.filter(r => num(r.nam) === Kn).reduce((s, r) => s + num(r.pct), 0);
@@ -247,7 +268,11 @@
     out.tm = [P('tm1'), P('tm2'), P('tm3'), P('tm4'), P('tm5')];
     out.trongMuon = out.tm[0] * num(cf.TM1) + out.tm[1] * num(cf.TM2) + out.tm[2] * num(cf.TM3) + out.tm[3] * num(cf.TM4) + out.tm[4] * num(cf.TM5);
     out.nmDays = P('nm'); out.nopMuon = out.nmDays * num(cf.PhiNopMuon);
+    out.clb = P('clb');
     out.khac = P('khac'); out.khacND = ps.map(x => x.khacND).filter(Boolean).join(', ');
+    // các khoản nộp 1 lần khi nhập học (chuyển từ Biểu phí nhập học): thu 1 lần, ở kỳ đầu tiên tính cho bé kể từ ngày nhập học
+    out.nhLines = h.phiNH && !data.phiNHXong && coKy && nh <= cuoi ? h.phiNH.map(x => ({ ...x, tien: num(x.gia) - num(x.giam) })) : [];
+    out.phiNH = sum(out.nhLines, x => x.tien);
     // xe buýt kỳ trước: đăng ký thêm giữa kỳ thì thu thêm; hủy, bảo lưu, nghỉ học thì KHÔNG hoàn, trừ khi trường duyệt (h.busHoan)
     const qt1 = C.truocTu || som(C.dau, -3), qt2 = C.truocDen || C.dau - 1;
     const tr0 = data.truoc, tr = C.thang ? null : tr0;   // biểu phí kỳ trước của bé: {btDays, tu, den, bus, busThang}; null = kỳ trước không có trong phần mềm
@@ -258,7 +283,7 @@
       else if (d < 0 || (d > 0 && h.busTu && toN(h.busTu) >= qt1)) { out.busDCThang = d; out.busDCGia = daThu ? num(tr.bus) / daThu : num(h.xeBus); }
     }
     out.busDC = out.busDCThang * out.busDCGia;   // dương: thu thêm, âm: hoàn
-    out.tongThu = out.hp + out.banTru + out.bus + Math.max(0, out.busDC) + out.ptt + out.hl + out.dongPhuc + out.trongMuon + out.nopMuon + out.khac;
+    out.tongThu = out.hp + out.banTru + out.bus + Math.max(0, out.busDC) + out.ptt + out.hl + out.dongPhuc + out.trongMuon + out.nopMuon + out.khac + out.clb + out.phiNH;
     /* Hoàn bán trú của lần thu trước: quý trước, hoặc tháng trước nếu bé đóng theo tháng.
        Ngày lễ KHÔNG tự hoàn: văn phòng cộng ngày lễ vào ô "Nghỉ có phép" của Sổ tiền ăn (quyết định 24/12/2026). */
     const kt1 = tr0 && tr0.tu ? toN(tr0.tu) : theoThang ? som(C.dau, -1) : qt1, kt2 = tr0 && tr0.den ? toN(tr0.den) : theoThang ? C.dau - 1 : qt2;
@@ -365,6 +390,6 @@
     return res;
   }
 
-  const API = { toN, toS, ymd, mk, eom, som, wd, netdays, monthsBetween, round, num, fmtD, ctx, raTruong, mucUD, chuMuc, udRows, ctRows, hanThang, ngayXetCT, ctConHan, hopNhom, month, billing, soNgayLech, schoolDays, busMonths, workdaysAfter, roadmap, FAR, PAST };
+  const API = { toN, toS, ymd, mk, eom, som, wd, netdays, monthsBetween, round, num, fmtD, ctx, raTruong, mucUD, chuMuc, KHOAN_NH, uuDaiKhoan, giamKhoan, chinhSach, udRows, ctRows, hanThang, ngayXetCT, ctConHan, hopNhom, month, billing, soNgayLech, schoolDays, busMonths, workdaysAfter, roadmap, FAR, PAST };
   if (typeof module !== 'undefined') module.exports = API; else root.HP = API;
 })(this);

@@ -37,6 +37,8 @@ Không mở thẳng cổng 3000 ra Internet: mật khẩu sẽ đi qua mạng kh
 
 `ban-thu/tao.js` tạo trang tĩnh, workflow `.github/workflows/ban-thu.yml` đưa lên `https://pichu124.github.io/hocphi/` mỗi lần push. Bật một lần: Settings → Pages → Source: **GitHub Actions**. Bản này **không có đăng nhập, phân quyền, nhật ký**; dữ liệu chỉ nằm trong trình duyệt của từng máy. Không dùng thay bản máy chủ.
 
+`tao.js` còn tạo `sale.html`: cùng mã nguồn, chỉ có trang Biểu phí nhập học, kho dữ liệu riêng (`hocphi-sale`). Sale nạp file cài đặt do kế toán tải từ nút "Chia sẻ cho sale" và gửi phiếu lại bằng file.
+
 ## 3. Cấu trúc
 
 ```
@@ -72,6 +74,7 @@ Dữ liệu là các **tài liệu JSON** đặt theo đường dẫn. Mỗi cơ
 | `cs/{coSo}/phatsinh/{kyId}__{maHS}` | Phát sinh trong kỳ: trông muộn, nộp muộn, điều chỉnh PTT/HL, hoàn khác… | |
 | `cs/{coSo}/dongphuc/{id}` | Đồng phục đã giao: `ngay, ma, hh, ten, dvt, sl, gia, kyId` | |
 | `cs/{coSo}/khoaso/{id}` | Khóa sổ `ta_YYYY-MM` (tiền ăn), `ps_{kyId}` (phát sinh), `dp_{kyId}` (đồng phục): `khoa, lichSu[{viec, luc, lyDo, nguoi}]`. Đang khóa thì máy chủ từ chối ghi vào sổ | |
+| `cs/{coSo}/tuvan/{id}` | Phiếu biểu phí nhập học đã lưu: các ô đã nhập, gói `k`, số tiền lúc lưu `can`, `maHS` khi đã chuyển thành học sinh. Hồ sơ bé mang theo `phiNH[]` (khoản nộp 1 lần khi nhập học) | |
 | `cs/{coSo}/lichsu/{id}` | Ngày "đã đóng HP đến" chuyển từ file Excel cũ (`ma, den`) | |
 
 Ngày lưu dạng chuỗi `YYYY-MM-DD`, tiền là số nguyên đồng.
@@ -85,6 +88,7 @@ Ngày lưu dạng chuỗi `YYYY-MM-DD`, tiền là số nguyên đồng.
 | `chu_truong` | Mọi việc ở các cơ sở được giao |
 | `ke_toan` | Ghi mọi mục, trừ Cài đặt (chỉ được thêm tên ưu đãi mới vào danh mục). Không xóa hồ sơ, khoản thu, sổ ăn. Không mở lại hay sửa kỳ đã chốt (chỉ được chốt bổ sung bé mới) |
 | `quan_ly` | Xem tất cả, chỉ ghi và khóa Sổ tiền ăn |
+| `tuyen_sinh` | Chỉ thấy trang Biểu phí nhập học; đọc cài đặt phí (không có phần MISA, chữ ký) và phiếu tư vấn, chỉ ghi phiếu tư vấn. Không xem được học sinh, công nợ |
 
 - Mỗi người một tài khoản. Phiên hết hạn sau 12 giờ.
 - Mọi lần ghi/xóa đều vào nhật ký kèm giá trị trước và sau: `quan-tri nhat-ky cs/FLC/hs/A01`.

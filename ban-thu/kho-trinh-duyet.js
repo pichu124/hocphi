@@ -1,8 +1,10 @@
 /* BẢN XEM THỬ: thay web/kho-du-lieu.js khi chạy trên GitHub Pages.
    Không có máy chủ, không đăng nhập: mọi dữ liệu nằm trong IndexedDB của trình duyệt này. */
 (function () {
-  const CO_SO = ['FLC', 'HK', 'KM'], TEN_DB = 'hocphi-xem-thu', NGAY_SL = 'hp_sao_luu';
-  const HOP_LE = /^(cfg\/(FLC|HK|KM)|cs\/(FLC|HK|KM)\/(hs|lichsu|kythu|kyhs|sothu|tienan|phatsinh|dongphuc|khoaso)\/[A-Za-z0-9_\-.~:@+]{1,200})$/;
+  // sale.html (có data-sale) dùng kho riêng 'hocphi-sale', không đụng tới dữ liệu của kế toán trên cùng máy
+  const SALE = document.documentElement.hasAttribute('data-sale'); window.BAN_THU = true; window.BAN_SALE = SALE;
+  const CO_SO = ['FLC', 'HK', 'KM'], TEN_DB = SALE ? 'hocphi-sale' : 'hocphi-xem-thu', NGAY_SL = 'hp_sao_luu';
+  const HOP_LE = /^(cfg\/(FLC|HK|KM)|cs\/(FLC|HK|KM)\/(hs|lichsu|kythu|kyhs|sothu|tienan|phatsinh|dongphuc|khoaso|tuvan)\/[A-Za-z0-9_\-.~:@+]{1,200})$/;
   const chep = o => JSON.parse(JSON.stringify(o));
   const laObj = d => d !== null && typeof d === 'object' && !Array.isArray(d);
   const chaCua = p => p.slice(0, p.lastIndexOf('/'));
@@ -25,6 +27,7 @@
       s.onsuccess = () => { const c = s.result; if (c) { kho.set(c.key, c.value); c.continue(); } else ok(); };
     };
   }).then(async () => {
+    if (SALE) return;
     const thieu = CO_SO.filter(c => !kho.has('cfg/' + c)).map(c => ['cfg/' + c, window.CAI_DAT_MAU(c)]);
     if (thieu.length) { await giaoDich(s => thieu.forEach(([k, v]) => s.put(v, k))); thieu.forEach(([k, v]) => kho.set(k, v)); }
   });
@@ -73,6 +76,19 @@
   };
   const loiRa = e => alert('Không làm được: ' + (e && e.message || e));
   const nut = (ten, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = ten; b.style.cssText = 'padding:4px 10px;font-size:13px'; b.onclick = () => san.then(f).catch(loiRa); thanh.appendChild(b); };
+  if (SALE) {
+    chu.innerHTML = '<b>TRANG DÀNH CHO TUYỂN SINH.</b> Phiếu bạn lưu chỉ nằm trên máy này, nhớ gửi cho kế toán.';
+    const o = document.createElement('input'); o.type = 'file'; o.id = 'napCaiDat'; o.accept = '.json,application/json'; o.hidden = true; thanh.appendChild(o);
+    o.onchange = async () => {
+      const f = o.files[0]; o.value = ''; if (!f) return;
+      try {
+        let j; try { j = JSON.parse(await f.text()); } catch (e) { throw new Error('file không đọc được'); }
+        if (!laObj(j) || j.loai !== 'hocphi-cai-dat-sale' || !CO_SO.includes(j.coSo) || !laObj(j.cfg)) throw new Error('đây không phải file cài đặt kế toán gửi cho sale');
+        await san; await ghi('cfg/' + j.coSo, j.cfg); try { localStorage.setItem('hp_coso_sale', j.coSo); } catch (e) {} location.reload();
+      } catch (e) { loiRa(e); }
+    };
+    nut('Nạp file cài đặt', () => o.click()); document.body.prepend(thanh); return;
+  }
   nut('Nạp dữ liệu mẫu', () => {
     const c = document.querySelector('#coso').value;
     if ([...kho.keys()].some(k => k.startsWith(`cs/${c}/`))) return alert('Cơ sở này đã có dữ liệu. Muốn nạp mẫu thì bấm "Xóa hết" trước, hoặc chọn cơ sở khác.');

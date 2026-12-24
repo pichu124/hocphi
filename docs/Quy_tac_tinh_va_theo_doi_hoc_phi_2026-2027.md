@@ -117,6 +117,9 @@
 | Hai bé cùng đóng 12 tháng (mỗi bé) | 15% | 8.925.000 |
 | **KM** đóng 12 tháng, bé thứ 2 (HP 5.500.000) | 1 − 0,93×0,95 = 11,65% | 4.859.000 |
 
+- **Ưu đãi "Đặc biệt" chỉ thay chính sách hiện hành khi đúng gói đang đóng** (25/12/2026). VD bé có 5% cư dân mọi kỳ và 15% khi đóng 12 tháng: đóng 6 tháng thì tính 5% cùng mức hiện hành của gói 6 tháng.
+- **Ưu đãi trừ vào khoản nhập học** (25/12/2026): mỗi ưu đãi trong danh mục chọn trừ vào học phí, hoặc phí ghi danh, đặt cọc, đồng phục, học trải nghiệm. Loại sau trừ 1 lần vào đúng khoản đó, không giảm học phí, không tính vào số ưu đãi tối đa và trần, không vượt mức phí của khoản.
+
 ## 2.4 Nhập học giữa tháng, giữa năm
 - **Tháng đầu:** đơn giá ngày × số ngày thứ Hai–thứ Sáu từ ngày nhập học đến hết tháng, **có áp ưu đãi**. Tiền tháng đầu **không vượt** HP 1 tháng.
 - Nhập học vào **ngày học đầu tiên** của tháng (bỏ qua thứ Bảy, Chủ nhật, ngày lễ) thì tính **tròn tháng**.
@@ -151,6 +154,8 @@
   - *Ví dụ:* bé KM nhập học 01/9/2026, nghỉ 31/5/2027 → học 9 tháng → mất cọc 3.000.000đ.
 - **Đồng phục:** thu khi nhập học, xuất hóa đơn **bán hàng**.
 
+- **Biểu phí nhập học chuyển thành học sinh** (25/12/2026): các khoản nộp 1 lần đi theo hồ sơ bé, tự vào công nợ của kỳ chứa ngày nhập học và chỉ tính 1 lần. Hạn nộp: 5 ngày làm việc kể từ ngày nhập học.
+
 ## 2.8 Nghỉ ốm dài ngày
 - Nghỉ liên tục từ 1 đến 6 tháng, có xác nhận y tế và đơn xin tạm nghỉ → **miễn 70% học phí thực tế** (sau ưu đãi) của thời gian nghỉ, trừ vào kỳ sau. Mức này có thể thay đổi theo quyết định riêng (ghi Sổ quyết định riêng).
 - *Ví dụ HK, đóng 12 tháng (9.450.000đ/tháng), nghỉ ốm tháng 3–4/2027:* 2 × 9.450.000 × 70% = 13.230.000đ.
@@ -178,6 +183,8 @@
 - **Hóa đơn MISA:** hóa đơn dịch vụ ghi học phí ("Học phí cơ bản từ … đến … của bé …", đơn vị tháng, đơn giá sau giảm), bán trú (số ngày sau khi trừ hoàn), trông muộn. Hóa đơn bán hàng ghi đồng phục.
 - **Voucher, hoàn học phí, hoàn khác:** ghi nhận **giảm doanh thu**.
 - **Hoàn cọc:** không xuất hóa đơn. **Mất cọc:** xuất hóa đơn dòng "Phí đặt cọc" (như một khoản học phí).
+- **Tài khoản và thuế trên file MISA** (nhà trường quy ước 25/12/2026): TK Nợ 131. TK Có: học phí 33871; tiền ăn 33872; trông muộn 51133; nộp muộn 711; đồng phục 51134; CLB thứ 7 51135; phát triển trường và học liệu 51131. Có thuế GTGT: tiền ăn, trông muộn, đồng phục; thuế suất đang đặt 10%, chờ Nhà nước chốt 8% hay 10%. Mọi mức phí đã gồm thuế: tiền trước thuế = số tiền ÷ (1 + thuế suất), làm tròn đồng, phần còn lại là thuế. Đặt cọc là tiền giữ hộ, không có trong file. Chưa có quy ước TK Có: xe buýt, phí khác, ghi danh, học trải nghiệm.
+- **Nội dung chuyển khoản:** "<tên bé> nộp học phí quý …", không ghi mã học sinh; trùng tên thì thêm lớp.
 - Trường hợp hóa đơn ra số âm (VD bé đã nghỉ, chỉ còn tiền hoàn bán trú): **báo kế toán điều chỉnh hóa đơn trên MISA**.
 
 ---
@@ -196,4 +203,4 @@
 **Phần mềm chưa tự động (đang làm tay):** dời học phí khi bảo lưu và tính phí bảo lưu, quyết toán khi nghỉ học (hoàn 60/70/80%), nghỉ ốm 70%, theo dõi đặt cọc, danh sách nộp muộn tự động.
 
 ---
-**Lịch sử sửa:** 24/12/2026 chiều – thêm ưu đãi ghi bằng tiền (2.3). 24/12/2026 – theo yêu cầu của nhà trường: kỳ tháng thu đủ khoản, 3 phương án đóng, lần đóng đầu của bé mới, học phí đóng trước không trừ khoản khác (2.2); chương trình theo ngày đặt cọc, hạn tròn tháng theo mốc ngày 10 (2.3); ngày lễ cộng vào nghỉ có phép (2.5); khóa sổ, bỏ mục Số dư đầu kỳ (1.1, 1.2). 22/12/2026 – nhà trường quyết 3 điểm: bé đóng theo tháng (2.2), xe buýt theo tháng/nửa tháng đăng ký, hủy không tự hoàn (2.6), hạn nộp kỳ tháng 5 ngày làm việc (2.2), hoàn bán trú theo ngày ăn thực tế khi bảo lưu/nghỉ học (2.5). 21/12/2026 sáng – bản đầu. 21/12/2026 chiều – BGH chỉnh 8 điểm (quy trình xuất biểu phí sớm, PTT HS cũ KM 3,5tr, trần quý 15%, hoàn 60/70/80%, hóa đơn giảm doanh thu/cọc, Sổ quyết định riêng) → **chốt tạm làm quy tắc**. 21/12/2026 tối – quy trình xuất trước, điều chỉnh đúng kỳ ngày cuối tháng; Sổ quyết định gắn vào ưu đãi từng bé; trông muộn sau 18h30 tách 2 mức 200.000/300.000.
+**Lịch sử sửa:** 25/12/2026 – ưu đãi đặc biệt không đúng gói thì theo chính sách hiện hành, ưu đãi trừ vào khoản nhập học (2.3); chuyển biểu phí nhập học thành học sinh (2.7); tài khoản và thuế MISA, nội dung chuyển khoản, CLB thứ 7 (2.12). 24/12/2026 chiều – thêm ưu đãi ghi bằng tiền (2.3). 24/12/2026 – theo yêu cầu của nhà trường: kỳ tháng thu đủ khoản, 3 phương án đóng, lần đóng đầu của bé mới, học phí đóng trước không trừ khoản khác (2.2); chương trình theo ngày đặt cọc, hạn tròn tháng theo mốc ngày 10 (2.3); ngày lễ cộng vào nghỉ có phép (2.5); khóa sổ, bỏ mục Số dư đầu kỳ (1.1, 1.2). 22/12/2026 – nhà trường quyết 3 điểm: bé đóng theo tháng (2.2), xe buýt theo tháng/nửa tháng đăng ký, hủy không tự hoàn (2.6), hạn nộp kỳ tháng 5 ngày làm việc (2.2), hoàn bán trú theo ngày ăn thực tế khi bảo lưu/nghỉ học (2.5). 21/12/2026 sáng – bản đầu. 21/12/2026 chiều – BGH chỉnh 8 điểm (quy trình xuất biểu phí sớm, PTT HS cũ KM 3,5tr, trần quý 15%, hoàn 60/70/80%, hóa đơn giảm doanh thu/cọc, Sổ quyết định riêng) → **chốt tạm làm quy tắc**. 21/12/2026 tối – quy trình xuất trước, điều chỉnh đúng kỳ ngày cuối tháng; Sổ quyết định gắn vào ưu đãi từng bé; trông muộn sau 18h30 tách 2 mức 200.000/300.000.

@@ -73,11 +73,11 @@ function taoMayChu(kho) {
     }
     if (p === '/api/thay-doi' && req.method === 'GET') {
       const c = url.searchParams.get('coSo'); if (!CO_SO.includes(c)) throw new LoiKho(400, 'Sai cơ sở');
-      kho.duocXem(u, c); return gui(200, kho.thayDoi(c, Math.max(0, parseInt(url.searchParams.get('tu'), 10) || 0)));
+      kho.duocXem(u, c); return gui(200, kho.thayDoi(c, Math.max(0, parseInt(url.searchParams.get('tu'), 10) || 0), u));
     }
     if (p === '/api/doc') {
       const d = url.searchParams.get('path');
-      if (req.method === 'GET') { kho.duocXem(u, kho.tachDuongDan(d).coSo); return gui(200, kho.doc(d) || { data: null, rev: 0 }); }
+      if (req.method === 'GET') return gui(200, kho.docCho(d, u) || { data: null, rev: 0 });
       if (req.method === 'PUT') {
         const b = await docThan(req);
         if (!b || !Number.isInteger(b.rev) || b.data === undefined) throw new LoiKho(400, 'Thiếu data hoặc rev');

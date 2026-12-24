@@ -5,7 +5,7 @@ const { moKho, tachDuongDan, VAI_TRO } = require('./kho.js');
 const { thuMuc } = require('./index.js');
 const [, , lenh, ...a] = process.argv;
 const HD = `Lệnh:
-  tao <tên-đăng-nhập> "<Họ tên>" <chu_truong|ke_toan|quan_ly> <FLC,HK,KM>   tạo tài khoản, in mật khẩu tạm
+  tao <tên-đăng-nhập> "<Họ tên>" <chu_truong|ke_toan|quan_ly|tuyen_sinh> <FLC,HK,KM>   tạo tài khoản, in mật khẩu tạm
   mat-khau <tên-đăng-nhập>      cấp lại mật khẩu tạm
   khoa | mo-khoa <tên-đăng-nhập>
   danh-sach                     danh sách tài khoản
