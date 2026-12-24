@@ -204,3 +204,22 @@ test('2.7 khoản nộp khi nhập học chỉ thu 1 lần, ở kỳ chứa ngà
   assert.equal(tinh('HK', 'Q2', h, { phiNHXong: true }).phiNH, 0);
   assert.equal(tinh('HK', 'Q1', { ...h, ky: 1 }).phiNH, 0);   // đóng theo tháng: thu ở kỳ tháng 2
 });
+// ---- Kỳ đóng khác 1/3/6/12 tháng (25/12/2026) ----
+test('2.2 đóng đến hết 1 ngày tự chọn: 4 tháng (04–07/2027) và 8 tháng (01–08/2027), bé năm cuối', () => {
+  const cuoi = { ngaySinh: '2021-03-01' }, f = (ky, h, d) => { const b = tinh('HK', ky, { ...cuoi, ...h }, d); return [b.O, HP.toS(b.N), b.k, b.hp]; };
+  const a = { ky: 3, den: '2027-03-31', dongTu: '2027-04-01', dongDen: '2027-07-31' };
+  assert.deepEqual(f('Q2', a), [4, '2027-07-31', 3, 42000000]);
+  assert.deepEqual(f('Q1', { ...a, den: '2026-12-31' }), [3, '2027-03-31', 3, 31500000]);           // chưa tới ngày bắt đầu: vẫn theo gói 3 tháng
+  assert.deepEqual(f('Q1', { ky: 0, den: '2026-12-31', dongTu: '2027-01-01', dongDen: '2027-08-31' }), [8, '2027-08-31', 6, 80640000]);   // ưu đãi như gói 6 tháng: 4%
+  assert.equal(f('Q1', { ky: 0, den: '2026-12-31', dongTu: '2027-01-01', dongDen: '2027-08-31', dongGoi: '3' })[3], 84000000);
+  assert.equal(f('Q2', { ...a, raTruong: '2027-06-30' })[0], 3);                                       // hồ sơ ghi rõ ngày ra trường thì theo ngày đó
+});
+test('2.2 học thêm sau 30/6 năm cuối: bán trú đến ngày đóng, PTT và học liệu theo tháng, không thu cả năm', () => {
+  const g = (dongDen, nhapHoc = '2025-09-01') => { const b = HP.billing(HP.ctx(mau('HK'), 'HK', { id: 'Q3', dau: '2027-07-01', cuoi: '2027-09-30' }), { ma: 'X', trangThai: 'Đang học', ngaySinh: '2021-03-01', hpGoc: 10500000, ky: 3, nhapHoc, dongTu: '2027-04-01', dongDen }, { lichsu: [{ ma: 'X', den: dongDen }] }); return [b.O, b.hp, b.btDays, b.ptt, b.hl]; };
+  assert.deepEqual(g('2027-07-31'), [0, 0, 22, 420000, 420000]); assert.deepEqual(g('2027-08-31'), [0, 0, 44, 840000, 840000]);
+  assert.equal(HP.toS(HP.raTruong({ ngaySinh: '2021-03-01' })), '2027-06-30');
+});
+test('2.2 bé đóng theo tháng chuyển sang đóng đến hết 31/07: thu đủ quý, không sót PTT theo tháng', () => {
+  const b = tinh('HK', 'Q2', { ky: 1, den: '2027-03-31', dongTu: '2027-04-01', dongDen: '2027-07-31' });
+  assert.deepEqual([b.O, b.btDays, b.ptt], [4, 65, 1125000]);
+});
