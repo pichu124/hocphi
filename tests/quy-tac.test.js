@@ -161,3 +161,24 @@ test('mã VietQR: đúng ngân hàng, số tiền, nội dung không dấu và m
   assert.equal(V.chuoi({ nganHang: 'TPBank', soTK: '00.123.456.789', tien: 35550000, noiDung: 'FLC001 Nguyễn Văn Đức nop Quý I.2027' }),
     '00020101021238550010A000000727012500069704230111001234567890208QRIBFTTA53037045408355500005802VN62400836FLC001 Nguyen Van Duc nop Quy I.202763047EA6');
 });
+
+test('2.3 ưu đãi ghi bằng tiền', () => {
+  const c = mau('HK'), u = (ma, kt, tien, them) => c.dmUuDai.push({ ma, ten: ma, kt, tien, gd: 'Riêng', ky: 0, ...them });
+  u('G500', 'giam', 500000); u('G2TR', 'giam', 2000000); u('C79', 'con', 7900000); u('C82', 'con', 8250500); u('C12', 'con', 12000000); u('C6T', 'con', 7000000, { ky: 6 }); u('TRONG', 'con', '');
+  const b = (h, ky = ['2026-07-01', '2026-09-30']) => HP.billing(HP.ctx(c, 'HK', { id: 'K', ten: 'K', dau: ky[0], cuoi: ky[1] }), { ma: 'X', trangThai: 'Đang học', ngaySinh: '2023-03-01', hpGoc: 10500000, ky: 3, nhapHoc: '2025-09-01', ...h }, {});
+  const gia = (h) => b(h).months[0].fee;
+  assert.equal(gia({ uuDai: ud('G500') }), 10000000);
+  assert.equal(gia({ uuDai: ud('CUDAN', 'G500') }), 9475000);            // 5% trước, rồi trừ đúng 500.000
+  assert.equal(gia({ uuDai: ud('G2TR') }), 8925000);                     // vượt trần 15%
+  assert.equal(gia({ ky: 6, uuDai: ud('G500') }), 9580000);              // cộng chính sách đóng 6 tháng 4%
+  assert.equal(gia({ uuDai: ud('C79') }), 7900000);                      // không chặn trần
+  assert.equal(gia({ ky: 12, uuDai: ud('C82', 'CUDAN', 'ACE') }), 8250500);   // đúng số tiền, không cộng ưu đãi khác, không làm tròn
+  assert.equal(gia({ uuDai: ud('C12', 'CUDAN') }), 9975000);             // cao hơn HP gốc: không tác dụng
+  assert.equal(gia({ uuDai: ud('C6T') }), 10500000); assert.equal(gia({ ky: 6, uuDai: ud('C6T') }), 7000000);
+  assert.equal(gia({ uuDai: ud('TRONG') }), 10500000);                   // chưa nhập số tiền: không được thành miễn phí
+  assert.equal(gia({ uuDai: [{ ma: 'G500', kt: 'giam', tien: 700000 }] }), 9800000);   // sửa riêng cho bé
+  assert.equal(gia({ uuDai: [{ ma: 'G500', kt: 'pct', pct: .1 }] }), 9450000); assert.equal(gia({ uuDai: [{ ma: 'ACE', kt: 'con', tien: 9000000 }] }), 9000000);
+  assert.equal(gia({ uuDai: [{ ma: 'C79', den: '2026-06-30' }] }), 10500000);
+  const x = b({ uuDai: [{ ma: 'C79', den: '2026-08-31' }] }); assert.deepEqual(x.months.map(m => m.fee), [7900000, 7900000, 10500000]); assert.equal(x.udDoan[0].muc[0], 'C79 học phí còn 7.900.000đ/tháng');
+  const m = b({ nhapHoc: '2027-01-15', uuDai: ud('C79') }, ['2027-01-01', '2027-03-31']).months; assert.deepEqual([m[0].days, m[0].dg, m[1].fee], [11, Math.round(480000 * 7.9 / 10.5), 7900000]);
+});
