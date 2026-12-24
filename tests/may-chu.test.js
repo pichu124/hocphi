@@ -107,3 +107,11 @@ test('sao lưu mở lại được và chỉ giữ số bản quy định', () =
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'hp-')); let f; for (let i = 0; i < 3; i++) { f = kho.saoLuu(d, 2); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5); }
   assert.equal(fs.readdirSync(d).length, 2); const k2 = moKho(f); assert.equal(k2.doc('cfg/HK').data.PTT_Cu, 4500000); k2.dong(); fs.rmSync(d, { recursive: true });
 });
+test('quan-tri nap: nhận thẳng file sao lưu của bản trên trình duyệt, không nạp chồng lên dữ liệu đã có', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'hp-')), f = path.join(d, 'sl.json');
+  fs.writeFileSync(f, JSON.stringify({ loai: 'hocphi-xem-thu', docs: { 'cs/FLC/hs/A01': { ma: 'A01', ten: 'Bé Mẫu' } } }));
+  const nap = () => require('node:child_process').spawnSync(process.execPath, [path.join(__dirname, '../server/quan-tri.js'), 'nap', f], { env: { ...process.env, DU_LIEU: d }, encoding: 'utf8' });
+  const a = nap(); assert.equal(a.status, 0, a.stderr); assert.match(a.stdout, /Đã nạp FLC: 1 học sinh/);
+  const k = moKho(path.join(d, 'hocphi.db')); assert.equal(k.doc('cs/FLC/hs/A01').data.ten, 'Bé Mẫu'); k.dong();
+  assert.equal(nap().status, 1); fs.rmSync(d, { recursive: true });
+});

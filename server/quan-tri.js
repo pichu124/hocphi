@@ -9,7 +9,7 @@ const HD = `Lệnh:
   mat-khau <tên-đăng-nhập>      cấp lại mật khẩu tạm
   khoa | mo-khoa <tên-đăng-nhập>
   danh-sach                     danh sách tài khoản
-  nap <file.json> [--ghi-de]    nạp dữ liệu {"đường dẫn": {tài liệu}}
+  nap <file.json> [--ghi-de]    nạp file sao lưu tải từ bản trên trình duyệt, hoặc {"đường dẫn": {tài liệu}}
   xuat <FLC|HK|KM> <file.json>  xuất toàn bộ dữ liệu 1 cơ sở
   nhat-ky [đường dẫn] [số dòng] ai sửa gì, lúc nào (VD: nhat-ky cs/FLC/hs/A01)
   sao-luu`;
@@ -22,9 +22,11 @@ const L = {
   'mo-khoa'() { kho.khoaNguoi(a[0], false); console.log('Đã mở khóa', a[0]); },
   'danh-sach'() { for (const n of kho.dsNguoi()) console.log([n.ten_dn, n.ho_ten, VAI_TRO[n.vai_tro], n.co_so, n.khoa ? 'ĐÃ KHÓA' : ''].join('\t')); },
   nap() {
-    const docs = JSON.parse(fs.readFileSync(a[0], 'utf8')); const cs = new Set(Object.keys(docs).map(p => tachDuongDan(p).coSo));
+    const tep = JSON.parse(fs.readFileSync(a[0], 'utf8')), docs = tep.loai === 'hocphi-xem-thu' && tep.docs ? tep.docs : tep; const cs = new Set(Object.keys(docs).map(p => tachDuongDan(p).coSo));
     for (const c of cs) if (!a.includes('--ghi-de') && kho.thayDoi(c, 0).docs.some(d => !d.path.startsWith('cfg/'))) throw new Error(`Cơ sở ${c} đã có dữ liệu. Thêm --ghi-de nếu chắc chắn muốn ghi đè.`);
-    console.log('Đã nạp', kho.napNhieu(docs, 'nap-du-lieu'), 'tài liệu cho', [...cs].join(', '));
+    kho.napNhieu(docs, 'nap-du-lieu');
+    const dem = (c, b) => Object.keys(docs).filter(p => p.startsWith(`cs/${c}/${b}/`)).length;
+    for (const c of cs) console.log(`Đã nạp ${c}: ${dem(c, 'hs')} học sinh, ${dem(c, 'kythu')} kỳ thu, ${dem(c, 'sothu')} khoản đã thu`);
   },
   xuat() { const o = Object.fromEntries(kho.thayDoi(a[0], 0).docs.map(d => [d.path, d.data])); fs.writeFileSync(a[1], JSON.stringify(o, null, 1), { mode: 0o600 }); console.log('Đã xuất', Object.keys(o).length, 'tài liệu'); },
   'nhat-ky'() { for (const r of kho.nhatKy(a[0], +a[1] || 50)) console.log(`${r.luc}  ${r.nguoi}  ${r.path}\n   trước: ${r.cu ?? '(chưa có)'}\n   sau:   ${r.moi ?? '(xóa)'}`); },

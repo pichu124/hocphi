@@ -23,7 +23,9 @@ Kiểm thử: `npm test` (ví dụ trong quy tắc + máy chủ). Hai kịch b�
 
 ## 2. Đưa lên máy chủ (VPS)
 
-Cần Docker và một tên miền đã trỏ về VPS. Caddy tự cấp HTTPS.
+**VPS đang có app khác và Caddy** (máy của trường): làm theo `docs/CAI-DAT-VPS.md`, script `may-chu/hocphi.sh`. Không dùng Docker bên dưới vì nó chiếm cổng 80/443.
+
+VPS trống: cần Docker và một tên miền đã trỏ về VPS. Caddy tự cấp HTTPS.
 
 ```bash
 echo "TEN_MIEN=hocphi.ten-truong.vn" > .env
@@ -45,6 +47,7 @@ Không mở thẳng cổng 3000 ra Internet: mật khẩu sẽ đi qua mạng kh
 server/index.js        Máy chủ web và API
 server/kho.js          SQLite, phân quyền, nhật ký, phiên đăng nhập
 server/quan-tri.js     Lệnh quản trị (tài khoản, nạp/xuất, nhật ký, sao lưu)
+may-chu/hocphi.sh      Cài, cập nhật, sao lưu, khôi phục trên VPS
 server/cai-dat-mau.js  Cài đặt ban đầu theo quy tắc 2026-2027
 web/engine.js          BỘ MÁY TÍNH PHÍ
 web/app.js             Toàn bộ màn hình
@@ -96,9 +99,11 @@ Ngày lưu dạng chuỗi `YYYY-MM-DD`, tiền là số nguyên đồng.
 
 ## 7. Sao lưu
 
-Máy chủ tự sao lưu lúc khởi động và mỗi 24 giờ vào `du-lieu/sao-luu/` (Docker: volume `du-lieu`, lấy ra bằng `docker compose cp app:/du-lieu/sao-luu ./sao-luu`), giữ 30 bản. **Vẫn phải tự chép ra ngoài VPS**, vì hỏng VPS là mất cả hai. Khôi phục: dừng app, xóa `hocphi.db-wal` và `hocphi.db-shm`, chép bản sao lưu đè lên `hocphi.db`, chạy lại. Mỗi quý nên thử khôi phục 1 lần. Không đưa file này lên GitHub.
+Máy chủ tự sao lưu lúc khởi động và mỗi 24 giờ vào `du-lieu/sao-luu/` (Docker: volume `du-lieu`, lấy ra bằng `docker compose cp app:/du-lieu/sao-luu ./sao-luu`), giữ 30 bản. **Vẫn phải tự chép ra ngoài VPS**, vì hỏng VPS là mất cả hai. Cài bằng `may-chu/hocphi.sh` thì dùng `hocphi lay-sao-luu` và `hocphi khoi-phuc`. Khôi phục tay: dừng app, xóa `hocphi.db-wal` và `hocphi.db-shm`, chép bản sao lưu đè lên `hocphi.db`, chạy lại. Mỗi quý nên thử khôi phục 1 lần. Không đưa file này lên GitHub.
 
 ## 8. Chuyển dữ liệu từ bản claude.ai
+
+(Từ bản trên trình duyệt: `quan-tri nap` nhận thẳng file "Tải file sao lưu", xem `docs/CAI-DAT-VPS.md` mục 4.)
 
 1. Ngừng nhập ở bản cũ, xuất JSON từng cơ sở dạng `{ "đường dẫn": {tài liệu}, ... }`.
 2. `quan-tri nap seed-FLC.json`. File có `cfg/FLC` thì thay cài đặt mẫu. Không đặt file này trong `web/`.
