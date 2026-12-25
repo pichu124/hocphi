@@ -168,7 +168,7 @@
     if (slot1 && dE > 1 && E > firstSchoolDay(C, E)) {
       // nhập học giữa tháng: đơn giá ngày × số ngày T2–T6; không vượt HP 1 tháng (quyết định 21/12/2026)
       const d0 = netdays(E, eom(E));
-      const dg0 = fixed > 0 ? 0 : Math.round((num(h.dgNgay) > 0 ? num(h.dgNgay) : C.dgNgay) * (1 - disc));
+      const goc = num(h.dgNgay) > 0 ? num(h.dgNgay) : C.dgNgay, dg0 = fixed > 0 ? 0 : disc ? round(goc * (1 - disc), C.lamTron) : goc;   // mức ngày sau giảm cũng làm tròn như mức tháng
       if (d0 * dg0 < fee) { days = d0; dg = dg0; amount = days * dg; }
     }
     const text = (con ? [con] : act).map(r => `${r.ten} ${chuMuc(r)}` + (r.ky ? ` (đóng ${r.ky}T)` : '') + (r.denRaw && r.denRaw < FAR ? ` đến ${fmtD(r.denRaw)}` : ''))

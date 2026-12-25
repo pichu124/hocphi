@@ -180,7 +180,7 @@ test('2.3 ưu đãi ghi bằng tiền', () => {
   assert.equal(gia({ uuDai: [{ ma: 'G500', kt: 'pct', pct: .1 }] }), 9450000); assert.equal(gia({ uuDai: [{ ma: 'ACE', kt: 'con', tien: 9000000 }] }), 9000000);
   assert.equal(gia({ uuDai: [{ ma: 'C79', den: '2026-06-30' }] }), 10500000);
   const x = b({ uuDai: [{ ma: 'C79', den: '2026-08-31' }] }); assert.deepEqual(x.months.map(m => m.fee), [7900000, 7900000, 10500000]); assert.equal(x.udDoan[0].muc[0], 'C79 học phí còn 7.900.000đ/tháng');
-  const m = b({ nhapHoc: '2027-01-15', uuDai: ud('C79') }, ['2027-01-01', '2027-03-31']).months; assert.deepEqual([m[0].days, m[0].dg, m[1].fee], [11, Math.round(480000 * 7.9 / 10.5), 7900000]);
+  const m = b({ nhapHoc: '2027-01-15', uuDai: ud('C79') }, ['2027-01-01', '2027-03-31']).months; assert.deepEqual([m[0].days, m[0].dg, m[1].fee], [11, 361000, 7900000]);
 });
 test('2.3 ưu đãi đặc biệt chỉ thay chính sách hiện hành khi đúng gói đang đóng', () => {
   const uuDai = [{ ma: 'CUDAN' }, { ma: 'ACEG12', gd: 'Đặc biệt', ky: 12, pct: 0.15, den: '2027-07-31' }], p = ky => { const m = tinh('HK', 'Q1', { ky, den: '2026-12-31', capChung: 0.15, uuDai }).months[0]; return [m.H, m.p, m.fee]; };
@@ -222,4 +222,10 @@ test('2.2 học thêm sau 30/6 năm cuối: bán trú đến ngày đóng, PTT v
 test('2.2 bé đóng theo tháng chuyển sang đóng đến hết 31/07: thu đủ quý, không sót PTT theo tháng', () => {
   const b = tinh('HK', 'Q2', { ky: 1, den: '2027-03-31', dongTu: '2027-04-01', dongDen: '2027-07-31' });
   assert.deepEqual([b.O, b.btDays, b.ptt], [4, 65, 1125000]);
+});
+test('mức học phí ngày sau ưu đãi làm tròn đến nghìn (ảnh 25/12/2026: học phí còn 7.800.000đ, vào học 25/12)', () => {
+  const cf = mau('HK'); cf.dmUuDai = [...cf.dmUuDai, { ma: 'C78', ten: 'Còn 7,8', kt: 'con', tien: 7800000 }];
+  const f = uuDai => { const b = HP.billing(HP.ctx(cf, 'HK', { id: 'Q', dau: '2026-10-01', cuoi: '2026-12-31' }), { ma: 'X', trangThai: 'Đang học', hpGoc: 10500000, ky: 12, nhapHoc: '2026-12-25', uuDai }, {}); const l = b.hpLines[0]; return [l.qty, l.price, l.amount]; };
+  assert.deepEqual(f([{ ma: 'C78' }]), [5, 357000, 1785000]);
+  assert.deepEqual(f([])[1] % 1000, 0);
 });
