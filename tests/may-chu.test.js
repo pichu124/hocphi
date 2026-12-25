@@ -115,3 +115,21 @@ test('quan-tri nap: nhận thẳng file sao lưu của bản trên trình duyệ
   const k = moKho(path.join(d, 'hocphi.db')); assert.equal(k.doc('cs/FLC/hs/A01').data.ten, 'Bé Mẫu'); k.dong();
   assert.equal(nap().status, 1); fs.rmSync(d, { recursive: true });
 });
+test('quản lý tài khoản trên web: chỉ chủ trường, chỉ trong cơ sở mình, không tự khóa mình', async () => {
+  const chu = (await vao('chu')).ck, kt = (await vao('ktoan')).ck; let r;
+  const tk = async (ck, b) => { const x = await fetch(goc + '/api/tai-khoan', b ? { method: 'POST', headers: { 'Content-Type': 'application/json', cookie: ck }, body: JSON.stringify(b) } : { headers: { cookie: ck } }); return [x.status, await x.json()]; };
+  const moi = { viec: 'tao', tenDn: 'sale9', hoTen: 'Sale', vaiTro: 'tuyen_sinh', coSo: ['FLC'] };
+  assert.equal((await tk('', moi))[0], 401); assert.equal((await tk(kt, moi))[0], 403); assert.equal((await tk(kt))[0], 403);
+  r = await tk(chu, moi); assert.equal(r[0], 200); const p = (await vao('sale9', r[1].matKhau)); assert.equal(p.ma, 200);
+  assert.equal((await tk(chu, moi))[0], 409); assert.equal((await tk(p.ck))[0], 403);
+  for (const sai of [{ tenDn: 'A b' }, { vaiTro: 'constructor' }, { coSo: [] }, { coSo: ['XX'] }, { hoTen: ' ' }]) assert.equal((await tk(chu, { ...moi, tenDn: 'khac1', ...sai }))[0], 400, JSON.stringify(sai));
+  assert.equal((await tk(chu, { ...moi, viec: 'sua', vaiTro: 'ke_toan' }))[0], 200); assert.equal((await lay(p.ck, '/api/doc?path=cfg/FLC'))[0], 401);
+  const mk2 = (await tk(chu, { viec: 'mat-khau', tenDn: 'sale9' }))[1].matKhau; assert.equal((await vao('sale9', r[1].matKhau)).ma, 401); assert.equal((await vao('sale9', mk2)).ma, 200);
+  assert.equal((await tk(chu, { viec: 'khoa', tenDn: 'sale9' }))[0], 200); assert.equal((await vao('sale9', mk2)).ma, 401);
+  for (const viec of ['khoa', 'sua', 'mat-khau']) assert.equal((await tk(chu, { ...moi, viec, tenDn: 'chu' }))[0], 400);
+  // chủ trường 1 cơ sở không đụng được tài khoản có cơ sở khác, không giao được cơ sở khác
+  const c1 = await tk(chu, { ...moi, tenDn: 'chuflc', vaiTro: 'chu_truong' }), ck1 = (await vao('chuflc', c1[1].matKhau)).ck;
+  assert.equal((await tk(ck1, { viec: 'mat-khau', tenDn: 'chu' }))[0], 404); assert.equal((await tk(ck1, { ...moi, tenDn: 'x01', coSo: ['HK'] }))[0], 403);
+  assert.ok(!(await tk(ck1))[1].ds.some(n => n.tenDn === 'chu')); assert.ok(!JSON.stringify((await tk(chu))[1]).includes('muoi'));
+  const nk = JSON.stringify(kho.nhatKy('tai-khoan/sale9', 9)); assert.match(nk, /khóa/); assert.ok(!nk.includes(mk2));
+});

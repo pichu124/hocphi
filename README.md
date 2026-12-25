@@ -93,7 +93,7 @@ Ngày lưu dạng chuỗi `YYYY-MM-DD`, tiền là số nguyên đồng.
 | `quan_ly` | Xem tất cả, chỉ ghi và khóa Sổ tiền ăn |
 | `tuyen_sinh` | Chỉ thấy trang Biểu phí nhập học; đọc cài đặt phí (không có phần MISA, chữ ký) và phiếu tư vấn, chỉ ghi phiếu tư vấn. Không xem được học sinh, công nợ |
 
-- Mỗi người một tài khoản. Phiên hết hạn sau 12 giờ.
+- Mỗi người một tài khoản, chủ trường quản lý ở trang Tài khoản (`/api/tai-khoan`), chỉ trong các cơ sở mình được giao. Phiên hết hạn sau 12 giờ.
 - Mọi lần ghi/xóa đều vào nhật ký kèm giá trị trước và sau: `quan-tri nhat-ky cs/FLC/hs/A01`.
 - Hai người sửa cùng một mục: người lưu sau bị từ chối và app tải lại số mới.
 

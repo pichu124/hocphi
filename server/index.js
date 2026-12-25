@@ -71,6 +71,11 @@ function taoMayChu(kho) {
       kho.datMk(u.tenDn, b.moi);   // đồng thời đóng mọi phiên cũ
       return gui(200, { ok: true }, { 'Set-Cookie': datCookie(kho.moPhien(u.tenDn), HAN_PHIEN / 1000) });
     }
+    if (p === '/api/tai-khoan') {
+      if (u.vaiTro !== 'chu_truong') throw new LoiKho(403, 'Chỉ Chủ trường được quản lý tài khoản');
+      if (req.method === 'GET') return gui(200, { ds: kho.dsNguoi().map(n => ({ tenDn: n.ten_dn, hoTen: n.ho_ten, vaiTro: n.vai_tro, coSo: n.co_so.split(','), khoa: !!n.khoa })).filter(n => n.coSo.every(c => u.coSo.includes(c))) });
+      if (req.method === 'POST') return gui(200, kho.quanLyTk(u, await docThan(req) || {}));
+    }
     if (p === '/api/thay-doi' && req.method === 'GET') {
       const c = url.searchParams.get('coSo'); if (!CO_SO.includes(c)) throw new LoiKho(400, 'Sai cơ sở');
       kho.duocXem(u, c); return gui(200, kho.thayDoi(c, Math.max(0, parseInt(url.searchParams.get('tu'), 10) || 0), u));

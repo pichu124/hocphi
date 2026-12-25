@@ -87,6 +87,7 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); a.download = filename;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   } };
+  window.GOI_TAI_KHOAN = b => b ? goi('POST', '/api/tai-khoan', b) : goi('GET', '/api/tai-khoan');   // trang Tài khoản, chỉ chủ trường
   window.claude = { use: async n => (n === 'db' ? db : n === 'downloads' ? downloads : null) };
 
   const thanh = document.createElement('div'); thanh.hidden = true; thanh.setAttribute('role', 'alert');

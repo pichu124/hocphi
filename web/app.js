@@ -302,6 +302,8 @@ const NAV = SALE ? [['TUYỂN SINH', [['tu-van', 'Biểu phí nhập học', '�
   ['TUYỂN SINH', [['tu-van', 'Biểu phí nhập học', '?']]],
 ];
 const VIEWS = {};
+const LA_CHU = !!window.GOI_TAI_KHOAN && (window.PHIEN || {}).vaiTro === 'chu_truong';
+if (LA_CHU) NAV.push(['QUẢN TRỊ', [['tai-khoan', 'Tài khoản', '☺']]]);
 const route = () => { if (SALE) return 'tu-van'; const h = location.hash.slice(1).split('/')[0]; return VIEWS[h] ? h : 'tong-quan'; };
 function drawNav() {
   const r = route();
@@ -1832,7 +1834,7 @@ async function chiaSale() {
     <p><b>2. Gửi kèm file cài đặt</b> (qua Zalo hoặc email). Sale mở đường dẫn, bấm "Nạp file cài đặt", chọn file này là dùng được.</p>
     <label style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="slKy"> Kèm tên và ảnh chữ ký người lập biểu</label><div class="bar"><button type="button" class="pri" id="slFile">Tải file cài đặt cơ sở ${esc(S.coSo)}</button></div>
     <p class="note">File có mức phí, ưu đãi, logo, số tài khoản nhận tiền; không có dữ liệu học sinh. Khi đổi phí hoặc ưu đãi, tải và gửi lại file mới. Phiếu sale lưu nằm trên máy của sale: sale bấm "Gửi phiếu cho kế toán", bạn bấm "Nạp phiếu từ sale" ở trang này.</p>`
-    : '<p>Nhờ người quản trị máy chủ tạo cho sale một tài khoản vai trò <b>Tuyển sinh</b> (tuyen_sinh). Tài khoản này chỉ thấy trang Biểu phí nhập học, không xem được học sinh, công nợ. Phiếu sale lưu sẽ hiện ngay ở trang này của bạn.</p>', '');
+    : '<p>Mỗi sale dùng một tài khoản vai trò <b>Tuyển sinh</b>, chủ trường tạo ở trang <b>Tài khoản</b> trong menu. Tài khoản này chỉ thấy trang Biểu phí nhập học, không xem được học sinh, công nợ. Phiếu sale lưu sẽ hiện ngay ở trang này của bạn.</p>', '');
 }
 async function napPhieu(f) {
   try {
@@ -1843,6 +1845,26 @@ async function napPhieu(f) {
     toast(`Đã nạp ${n} phiếu${bo ? `, bỏ qua ${bo} phiếu đã thành học sinh` : ''}`, 5000);
   } catch (e) { toast('Không nạp được: ' + e.message, 6000); }
 }
+/* ============================================================ TÀI KHOẢN (chỉ có trên máy chủ, chỉ chủ trường) */
+const VAI_TRO = [['ke_toan', 'Kế toán', 'Mọi việc hằng ngày; không sửa Cài đặt, không mở lại kỳ đã chốt'], ['tuyen_sinh', 'Tuyển sinh (sale)', 'Chỉ trang Biểu phí nhập học'], ['quan_ly', 'Quản lý cơ sở', 'Xem tất cả, chỉ nhập Sổ tiền ăn'], ['chu_truong', 'Chủ trường', 'Mọi việc, kể cả quản lý tài khoản']];
+async function lamTk(b) { try { const r = await window.GOI_TAI_KHOAN(b); S.tk = (await window.GOI_TAI_KHOAN()).ds; render(true); return r; } catch (e) { toast('Chưa làm được: ' + e.message, 7000); return null; } }
+const hienMk = (tenDn, mk) => ask('Mật khẩu tạm', `<p>Tên đăng nhập: <b>${esc(tenDn)}</b></p><p>Mật khẩu tạm: <b id="tkMk" style="font-size:20px;user-select:all">${esc(mk)}</b></p><p class="note">Chỉ hiện một lần, hãy chép lại rồi đưa cho người dùng. Địa chỉ đăng nhập: ${esc(location.origin)}. Đăng nhập xong thì bấm "Đổi mật khẩu" ở cuối menu.</p>`, '');
+const formTk = (n, moi) => ask(moi ? 'Tạo tài khoản' : `Sửa tài khoản ${n.tenDn}`, `<div class="grid">${moi ? '<label class="f"><span>Tên đăng nhập (chữ thường không dấu, số)</span><input id="tkTen" autocomplete="off" autocapitalize="none" placeholder="vd: ketoan1"></label>' : ''}<label class="f"><span>Họ tên</span><input id="tkHo" autocomplete="off" value="${esc(n.hoTen || '')}"></label></div>
+  <p style="margin:14px 0 4px"><b>Vai trò</b></p>${VAI_TRO.map(([k, t, m]) => `<label style="display:block;margin:6px 0"><input type="radio" style="width:auto;min-height:0;margin:0 4px 0 0" name="tkVai" value="${k}" ${k === n.vaiTro ? 'checked' : ''}> <b>${t}</b> <span class="muted">– ${m}</span></label>`).join('')}
+  <p style="margin:14px 0 4px"><b>Cơ sở được dùng</b></p>${window.PHIEN.coSo.map(c => `<label style="margin-right:16px"><input type="checkbox" data-tkcs="${c}" ${n.coSo.includes(c) ? 'checked' : ''}> ${c}</label>`).join('')}`, moi ? 'Tạo tài khoản' : 'Lưu',
+  b => ({ tenDn: moi ? b.querySelector('#tkTen').value.trim().toLowerCase() : n.tenDn, hoTen: b.querySelector('#tkHo').value.trim(), vaiTro: (b.querySelector('[name=tkVai]:checked') || {}).value, coSo: [...b.querySelectorAll('[data-tkcs]:checked')].map(e => e.dataset.tkcs) }),
+  b => { const t = moi ? b.querySelector('#tkTen').value.trim().toLowerCase() : n.tenDn; return !/^[a-z0-9._-]{3,40}$/.test(t) ? 'Tên đăng nhập từ 3 đến 40 ký tự: chữ thường không dấu, số, dấu . _ -' : moi && (S.tk || []).some(x => x.tenDn === t) ? 'Tên đăng nhập này đã có' : !b.querySelector('#tkHo').value.trim() ? 'Chưa nhập họ tên' : !b.querySelector('[name=tkVai]:checked') ? 'Chưa chọn vai trò' : !b.querySelector('[data-tkcs]:checked') ? 'Chọn ít nhất 1 cơ sở' : ''; });
+if (LA_CHU) VIEWS['tai-khoan'] = app => {
+  if (!S.tk) { app.innerHTML = ph('Tài khoản', 'Đang tải…'); window.GOI_TAI_KHOAN().then(r => { S.tk = r.ds; if (route() === 'tai-khoan') render(true); }, e => { app.innerHTML = ph('Tài khoản') + empty('Chưa tải được danh sách', esc(e.message)); }); return; }
+  app.innerHTML = `${ph('Tài khoản', 'Mỗi người một tài khoản, để nhật ký ghi đúng ai đã sửa.', '<button class="pri" id="tkMoi">Tạo tài khoản</button>')}
+  <div class="card scroll"><table class="tbl"><thead><tr><th>Tên đăng nhập</th><th>Họ tên</th><th>Vai trò</th><th>Cơ sở</th><th>Tình trạng</th><th></th></tr></thead><tbody>${S.tk.map(n => `<tr><td><b>${esc(n.tenDn)}</b></td><td>${esc(n.hoTen)}</td><td>${esc((VAI_TRO.find(v => v[0] === n.vaiTro) || [])[1] || n.vaiTro)}</td><td>${esc(n.coSo.join(', '))}</td><td>${n.khoa ? '<span class="warn">Đã khóa</span>' : 'Đang dùng'}</td><td>${n.tenDn === window.PHIEN.tenDn ? '<span class="muted">tài khoản của bạn</span>' : `<button class="link" data-tk-sua="${esc(n.tenDn)}">Sửa</button> <button class="link" data-tk-mk="${esc(n.tenDn)}">Cấp lại mật khẩu</button> <button class="link" data-tk-khoa="${esc(n.tenDn)}">${n.khoa ? 'Mở khóa' : 'Khóa'}</button>`}</td></tr>`).join('')}</tbody></table></div>
+  <p class="note">Người nghỉ việc thì bấm Khóa: họ bị đăng xuất ngay, các việc đã làm vẫn còn trong nhật ký.</p>`;
+  const tim = t => S.tk.find(n => n.tenDn === t), gan = (k, f) => $$(`[data-tk-${k}]`).forEach(b => b.onclick = () => f(tim(b.getAttribute('data-tk-' + k))));
+  $('#tkMoi').onclick = async () => { const v = await formTk({ vaiTro: '', coSo: window.PHIEN.coSo.length === 1 ? window.PHIEN.coSo : [] }, true); if (!v) return; const r = await lamTk({ viec: 'tao', ...v }); if (r) hienMk(v.tenDn, r.matKhau); };
+  gan('sua', async n => { const v = await formTk(n, false); if (v && await lamTk({ viec: 'sua', ...v })) toast('Đã lưu. Người này cần đăng nhập lại'); });
+  gan('mk', async n => { if (!await ask('Cấp lại mật khẩu', `<p>Mật khẩu hiện tại của <b>${esc(n.hoTen)}</b> sẽ hết hiệu lực ngay và người này bị đăng xuất.</p>`, 'Cấp lại')) return; const r = await lamTk({ viec: 'mat-khau', tenDn: n.tenDn }); if (r) hienMk(n.tenDn, r.matKhau); });
+  gan('khoa', async n => { if (n.khoa || await ask('Khóa tài khoản', `<p><b>${esc(n.hoTen)}</b> sẽ bị đăng xuất ngay và không đăng nhập được nữa. Mở khóa lại lúc nào cũng được.</p>`, 'Khóa')) lamTk({ viec: n.khoa ? 'mo-khoa' : 'khoa', tenDn: n.tenDn }); });
+};
 VIEWS['tu-van'] = app => {
   const cf = S.cfg, T = S.tv; if (!T.ngay) { T.ngay = todayS(); } if (!T.coc) T.coc = todayS();
   // chương trình đang chạy tại ngày đặt cọc; nhiều chương trình thì lấy cái mới nhất, chọn lại được

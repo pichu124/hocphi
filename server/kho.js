@@ -124,6 +124,18 @@ function moKho(file) {
     if (!n) throw new LoiKho(404, 'Không có tài khoản ' + tenDn);
     db.prepare('DELETE FROM phien WHERE ten_dn=?').run(tenDn);
   }
+  const taoNguoi = ({ tenDn, hoTen, vaiTro, coSo, mk }) => {
+    if (!/^[a-z0-9._-]{3,40}$/.test(tenDn)) throw new LoiKho(400, 'Tên đăng nhập: 3–40 ký tự a-z, 0-9, dấu . _ -');
+    if (!VAI_TRO[vaiTro]) throw new LoiKho(400, 'Vai trò phải là: ' + Object.keys(VAI_TRO).join(', '));
+    if (!coSo.length || coSo.some(c => !CO_SO.includes(c))) throw new LoiKho(400, 'Cơ sở phải thuộc: ' + CO_SO.join(', '));
+    if (q.nd.get(tenDn)) throw new LoiKho(409, 'Tài khoản đã tồn tại');
+    khongDat(mk); const muoi = crypto.randomBytes(16).toString('hex');
+    db.prepare('INSERT INTO nguoi_dung(ten_dn,ho_ten,vai_tro,co_so,muoi,mk) VALUES(?,?,?,?,?,?)').run(tenDn, hoTen, vaiTro, coSo.join(','), muoi, bam(mk, muoi));
+  };
+  const khoaNguoi = (tenDn, khoa) => {
+    if (!db.prepare('UPDATE nguoi_dung SET khoa=? WHERE ten_dn=?').run(khoa ? 1 : 0, tenDn).changes) throw new LoiKho(404, 'Không có tài khoản ' + tenDn);
+    db.prepare('DELETE FROM phien WHERE ten_dn=?').run(tenDn);
+  };
   return {
     db, doc, tachDuongDan, duocXem, kiemQuyenGhi, dungMk, datMk,
     ghi: (p, data, u, revGoc) => giaoDich(() => { kiemQuyenGhi(u, p, data); return luu(p, data, u.tenDn, revGoc); }),
@@ -135,18 +147,29 @@ function moKho(file) {
       const docs = q.sync.all(coSo, tu).filter(r => (tu || r.data != null) && (!sale || SALE_XEM.includes(tachDuongDan(r.path).bang))).map(r => { const data = r.data == null ? null : JSON.parse(r.data); return { path: r.path, rev: r.rev, data: sale && data && r.path.startsWith('cfg/') ? cfgSale(data) : data }; });
       return { rev: q.maxRev.get().r, docs };
     },
-    taoNguoi: ({ tenDn, hoTen, vaiTro, coSo, mk }) => {
-      if (!/^[a-z0-9._-]{3,40}$/.test(tenDn)) throw new LoiKho(400, 'Tên đăng nhập: 3–40 ký tự a-z, 0-9, dấu . _ -');
-      if (!VAI_TRO[vaiTro]) throw new LoiKho(400, 'Vai trò phải là: ' + Object.keys(VAI_TRO).join(', '));
-      if (!coSo.length || coSo.some(c => !CO_SO.includes(c))) throw new LoiKho(400, 'Cơ sở phải thuộc: ' + CO_SO.join(', '));
-      if (q.nd.get(tenDn)) throw new LoiKho(409, 'Tài khoản đã tồn tại');
-      khongDat(mk); const muoi = crypto.randomBytes(16).toString('hex');
-      db.prepare('INSERT INTO nguoi_dung(ten_dn,ho_ten,vai_tro,co_so,muoi,mk) VALUES(?,?,?,?,?,?)').run(tenDn, hoTen, vaiTro, coSo.join(','), muoi, bam(mk, muoi));
-    },
-    khoaNguoi: (tenDn, khoa) => {
-      if (!db.prepare('UPDATE nguoi_dung SET khoa=? WHERE ten_dn=?').run(khoa ? 1 : 0, tenDn).changes) throw new LoiKho(404, 'Không có tài khoản ' + tenDn);
-      db.prepare('DELETE FROM phien WHERE ten_dn=?').run(tenDn);
-    },
+    taoNguoi, khoaNguoi,
+    // chủ trường quản lý tài khoản trên web: chỉ các tài khoản nằm trọn trong cơ sở mình được giao, không tự sửa tài khoản của mình
+    quanLyTk: (u, b) => giaoDich(() => {
+      if (u.vaiTro !== 'chu_truong') throw new LoiKho(403, 'Chỉ Chủ trường được quản lý tài khoản');
+      const tenDn = String(b.tenDn || '').trim().toLowerCase(), r = q.nd.get(tenDn), trong = cs => cs.every(c => u.coSo.includes(c));
+      const ghiNk = (cu, moi) => q.nk.run(new Date().toISOString(), u.tenDn, 'tai-khoan/' + tenDn, cu && JSON.stringify(cu), JSON.stringify(moi));
+      const tam = () => crypto.randomBytes(9).toString('base64url');
+      const kiem = () => {
+        const hoTen = String(b.hoTen || '').trim(), coSo = CO_SO.filter(c => Array.isArray(b.coSo) && b.coSo.includes(c));
+        if (!hoTen || hoTen.length > 80) throw new LoiKho(400, 'Họ tên cần từ 1 đến 80 ký tự');
+        if (!Object.hasOwn(VAI_TRO, String(b.vaiTro))) throw new LoiKho(400, 'Chưa chọn vai trò');
+        if (!coSo.length) throw new LoiKho(400, 'Chọn ít nhất 1 cơ sở');
+        if (!trong(coSo)) throw new LoiKho(403, 'Không giao được cơ sở mà bạn không quản lý');
+        return { hoTen, vaiTro: b.vaiTro, coSo };
+      };
+      if (b.viec === 'tao') { const d = kiem(), mk = tam(); taoNguoi({ tenDn, ...d, mk }); ghiNk(null, { viec: 'tạo', ...d }); return { matKhau: mk }; }
+      if (!r || !trong(r.co_so.split(','))) throw new LoiKho(404, 'Không có tài khoản ' + tenDn);
+      if (tenDn === u.tenDn) throw new LoiKho(400, 'Không tự sửa tài khoản của mình. Đổi mật khẩu ở cuối menu');
+      if (b.viec === 'mat-khau') { const mk = tam(); datMk(tenDn, mk); ghiNk(null, { viec: 'cấp lại mật khẩu' }); return { matKhau: mk }; }
+      if (b.viec === 'khoa' || b.viec === 'mo-khoa') { khoaNguoi(tenDn, b.viec === 'khoa'); ghiNk(null, { viec: b.viec === 'khoa' ? 'khóa' : 'mở khóa' }); return {}; }
+      if (b.viec === 'sua') { const d = kiem(); db.prepare('UPDATE nguoi_dung SET ho_ten=?, vai_tro=?, co_so=? WHERE ten_dn=?').run(d.hoTen, d.vaiTro, d.coSo.join(','), tenDn); db.prepare('DELETE FROM phien WHERE ten_dn=?').run(tenDn); ghiNk({ hoTen: r.ho_ten, vaiTro: r.vai_tro, coSo: r.co_so.split(',') }, { viec: 'sửa', ...d }); return {}; }
+      throw new LoiKho(400, 'Việc không hợp lệ');
+    }),
     dsNguoi: () => db.prepare('SELECT ten_dn, ho_ten, vai_tro, co_so, khoa FROM nguoi_dung ORDER BY ten_dn').all(),
     moPhien: tenDn => {
       db.prepare('DELETE FROM phien WHERE het_han<?').run(Date.now());

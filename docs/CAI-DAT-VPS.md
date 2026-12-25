@@ -28,11 +28,11 @@ Dòng cuối hiện `✔ Xong: https://…` là được. Báo tên miền chưa
 
 ```bash
 sudo hocphi tao chutruong "Họ Tên" chu_truong FLC,HK,KM
-sudo hocphi tao ketoan "Họ Tên" ke_toan FLC,HK,KM
-sudo hocphi tao sale "Họ Tên" tuyen_sinh FLC
 ```
 
-Mỗi lệnh in **một mật khẩu tạm**, chỉ hiện một lần. Đăng nhập xong đổi ngay. Mỗi người một tài khoản để nhật ký ghi đúng ai sửa.
+Lệnh in **một mật khẩu tạm**, chỉ hiện một lần. Đăng nhập xong đổi ngay ở cuối menu.
+
+Các tài khoản còn lại (kế toán, sale, quản lý) thì chủ trường tạo ngay trên web: menu **Tài khoản** → **Tạo tài khoản**. Ở đó cũng sửa vai trò, cấp lại mật khẩu, khóa người nghỉ việc. Mỗi người một tài khoản để nhật ký ghi đúng ai sửa.
 
 | Vai trò | Được làm |
 |---|---|
@@ -59,7 +59,7 @@ Dữ liệu nằm ở nhiều máy tính thì mỗi lần nạp chỉ được c
 |---|---|
 | Cập nhật bản mới | `sudo hocphi cap-nhat` – chạy kiểm thử, sao lưu, đổi bản; không lên thì tự quay lại bản cũ |
 | App có chạy không | `sudo hocphi trang-thai` |
-| Quên mật khẩu / người nghỉ việc | `sudo hocphi mat-khau <tên>` / `sudo hocphi khoa <tên>` |
+| Quên mật khẩu / người nghỉ việc | Trên web: menu **Tài khoản**. Chủ trường quên mật khẩu của mình: `sudo hocphi mat-khau chutruong` |
 | Ai sửa gì | `sudo hocphi nhat-ky cs/FLC/hs/<mã HS>` |
 | Lỗi | `sudo hocphi nhat-ky-may` |
 
