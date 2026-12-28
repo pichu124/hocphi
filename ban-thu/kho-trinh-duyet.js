@@ -4,7 +4,7 @@
   // sale.html (có data-sale) dùng kho riêng 'hocphi-sale', không đụng tới dữ liệu của kế toán trên cùng máy
   const SALE = document.documentElement.hasAttribute('data-sale'); window.BAN_THU = true; window.BAN_SALE = SALE;
   const CO_SO = ['FLC', 'HK', 'KM'], TEN_DB = SALE ? 'hocphi-sale' : 'hocphi-xem-thu', NGAY_SL = 'hp_sao_luu';
-  const HOP_LE = /^(cfg\/(FLC|HK|KM)|cs\/(FLC|HK|KM)\/(hs|lichsu|kythu|kyhs|sothu|tienan|phatsinh|dongphuc|khoaso|tuvan)\/[A-Za-z0-9_\-.~:@+]{1,200})$/;
+  const HOP_LE = /^(cfg\/(FLC|HK|KM)|cs\/(FLC|HK|KM)\/(hs|lichsu|kythu|kyhs|sothu|tienan|phatsinh|dongphuc|khoaso|tuvan|quyettoan)\/[A-Za-z0-9_\-.~:@+]{1,200})$/;
   const chep = o => JSON.parse(JSON.stringify(o));
   const laObj = d => d !== null && typeof d === 'object' && !Array.isArray(d);
   const chaCua = p => p.slice(0, p.lastIndexOf('/'));

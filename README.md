@@ -78,6 +78,7 @@ Dữ liệu là các **tài liệu JSON** đặt theo đường dẫn. Mỗi cơ
 | `cs/{coSo}/dongphuc/{id}` | Đồng phục đã giao: `ngay, ma, hh, ten, dvt, sl, gia, kyId` | |
 | `cs/{coSo}/khoaso/{id}` | Khóa sổ `ta_YYYY-MM` (tiền ăn), `ps_{kyId}` (phát sinh), `dp_{kyId}` (đồng phục): `khoa, lichSu[{viec, luc, lyDo, nguoi}]`. Đang khóa thì máy chủ từ chối ghi vào sổ | |
 | `cs/{coSo}/tuvan/{id}` | Phiếu biểu phí nhập học đã lưu: các ô đã nhập, gói `k`, số tiền lúc lưu `can`, `maHS` khi đã chuyển thành học sinh. Hồ sơ bé mang theo `phiNH[]` (khoản nộp 1 lần khi nhập học) | |
+| `cs/{coSo}/quyettoan/{maHS}` | Phiếu quyết toán: `loai` (nghi/ra), `ngayDon, ngayCuoi, ps, sua, them, trangThai` (nhap/chot), `kq` (số liệu lúc chốt), `truoc`, `lichSu`. Đã chốt thì máy chủ chỉ cho Chủ trường mở lại kèm lý do | |
 | `cs/{coSo}/lichsu/{id}` | Ngày "đã đóng HP đến" chuyển từ file Excel cũ (`ma, den`) | |
 
 Ngày lưu dạng chuỗi `YYYY-MM-DD`, tiền là số nguyên đồng.
@@ -89,7 +90,7 @@ Ngày lưu dạng chuỗi `YYYY-MM-DD`, tiền là số nguyên đồng.
 | Vai trò | Được làm |
 |---|---|
 | `chu_truong` | Mọi việc ở các cơ sở được giao |
-| `ke_toan` | Ghi mọi mục, trừ Cài đặt (chỉ được thêm tên ưu đãi mới vào danh mục). Không xóa hồ sơ, khoản thu, sổ ăn. Không mở lại hay sửa kỳ đã chốt (chỉ được chốt bổ sung bé mới) |
+| `ke_toan` | Ghi mọi mục, trừ Cài đặt (chỉ được thêm tên ưu đãi mới vào danh mục). Không xóa hồ sơ, khoản thu, sổ ăn. Không mở lại hay sửa kỳ, phiếu quyết toán đã chốt (chỉ được chốt bổ sung bé mới) |
 | `quan_ly` | Xem tất cả, chỉ ghi và khóa Sổ tiền ăn |
 | `tuyen_sinh` | Chỉ thấy trang Biểu phí nhập học; đọc cài đặt phí (không có phần MISA, chữ ký) và phiếu tư vấn, chỉ ghi phiếu tư vấn. Không xem được học sinh, công nợ |
 
@@ -111,6 +112,6 @@ Máy chủ tự sao lưu lúc khởi động và mỗi 24 giờ vào `du-lieu/sa
 
 ## 9. Việc còn mở về nghiệp vụ (không phải việc của IT)
 
-- `docs/Bao_cao_kiem_nghiem_phan_mem_v2.md`, mục 3: các nghiệp vụ T1–T7 (quyết toán bảo lưu, nghỉ học, đặt cọc, danh sách đóng muộn tự động…) chưa có trong phần mềm.
+- `docs/Bao_cao_kiem_nghiem_phan_mem_v2.md`, mục 3: các nghiệp vụ T1–T7 (quyết toán bảo lưu, danh sách đóng muộn tự động…) chưa có trong phần mềm.
 - `docs/Quy_tac_...md`, Phần 3: các điểm nhà trường chưa chốt.
 - Mọi thay đổi cách tính phí phải được nhà trường chốt và ghi vào file quy tắc trước, rồi mới sửa `engine.js`, `tests/quy-tac.test.js` và chạy `npm test`.

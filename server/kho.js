@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const CO_SO = ['FLC', 'HK', 'KM'];
-const BANG = ['hs', 'lichsu', 'kythu', 'kyhs', 'sothu', 'tienan', 'phatsinh', 'dongphuc', 'khoaso', 'tuvan'];
+const BANG = ['hs', 'lichsu', 'kythu', 'kyhs', 'sothu', 'tienan', 'phatsinh', 'dongphuc', 'khoaso', 'tuvan', 'quyettoan'];
 const VAI_TRO = { chu_truong: 'Chủ trường', ke_toan: 'Kế toán', quan_ly: 'Quản lý cơ sở', tuyen_sinh: 'Tuyển sinh' };
 // tuyển sinh chỉ thấy cài đặt phí (đã bỏ phần kế toán) và phiếu tư vấn, không thấy học sinh hay công nợ
 const SALE_XEM = ['cfg', 'tuvan'];
@@ -88,10 +88,25 @@ function moKho(file) {
     } else if (bang === 'phatsinh') chan('ps_' + id.split('__')[0]);
     else if (bang === 'dongphuc') for (const d of [data, cu]) if (d) chan('dp_' + d.kyId);
   }
+  /* Phiếu quyết toán đã chốt thì khóa: chỉ Chủ trường mở lại (chuyển về nháp, phải có lý do), không xóa hay sửa thẳng.
+     Chốt phiếu: dòng sửa tay nào cũng phải đủ lý do, số QĐ, ngày ký, người duyệt. */
+  function kiemQuyetToan(u, cu, moi) {
+    if (cu && cu.trangThai === 'chot') {
+      if (u.vaiTro !== 'chu_truong') throw new LoiKho(403, 'Phiếu quyết toán đã chốt, chỉ Chủ trường được mở lại');
+      const ls = ((moi || {}).lichSu || []).slice(-1)[0] || {};
+      if (!moi || moi.trangThai === 'chot') throw new LoiKho(403, 'Phiếu quyết toán đã chốt. Mở lại phiếu trước khi sửa hoặc xóa');
+      if ((moi.lichSu || []).length <= (cu.lichSu || []).length || !(String(ls.lyDo || '').trim() || !cu.kq)) throw new LoiKho(400, 'Mở lại phiếu quyết toán phải ghi lý do');
+    } else if (moi && moi.trangThai === 'chot') {
+      const co = v => String(v || '').trim();
+      if (!co(moi.ngayCuoi) || !laObj(moi.kq)) throw new LoiKho(400, 'Phiếu quyết toán chưa đủ thông tin để chốt');
+      for (const x of [...Object.values(moi.sua || {}), ...(moi.them || [])]) if (!['lyDo', 'qd', 'ngayKy', 'duyet'].every(f => co(x[f]))) throw new LoiKho(400, 'Dòng quyết định riêng phải đủ lý do, số QĐ, ngày ký, người duyệt');
+    }
+  }
   // README mục "Phân quyền"
   function kiemQuyenGhi(u, p, data) {
     const { coSo, bang, id } = tachDuongDan(p); duocXem(u, coSo);
     kiemKhoaSo(coSo, bang, id, p, data);
+    if (bang === 'quyettoan') kiemQuyetToan(u, (doc(p) || {}).data, data);
     if (u.vaiTro === 'chu_truong') return;
     if (u.vaiTro === 'quan_ly') { if (data !== null && (bang === 'tienan' || (bang === 'khoaso' && id.startsWith('ta_')))) return; throw new LoiKho(403, 'Quản lý cơ sở chỉ được ghi Sổ tiền ăn'); }
     if (u.vaiTro === 'tuyen_sinh') {

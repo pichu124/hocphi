@@ -133,3 +133,13 @@ test('quản lý tài khoản trên web: chỉ chủ trường, chỉ trong cơ 
   assert.ok(!(await tk(ck1))[1].ds.some(n => n.tenDn === 'chu')); assert.ok(!JSON.stringify((await tk(chu))[1]).includes('muoi'));
   const nk = JSON.stringify(kho.nhatKy('tai-khoan/sale9', 9)); assert.match(nk, /khóa/); assert.ok(!nk.includes(mk2));
 });
+test('phiếu quyết toán: thiếu quyết định thì không chốt được, đã chốt thì chỉ chủ trường mở lại', async () => {
+  const kt = (await vao('ktoan')).ck, ql = (await vao('qly')).ck, chu = (await vao('chu')).ck, P = 'cs/FLC/quyettoan/A01', q = { ma: 'A01', loai: 'nghi', ngayCuoi: '2027-01-08', trangThai: 'nhap', sua: { G: { tien: 1 } } };
+  const rev = () => (kho.doc(P) || { rev: 0 }).rev;
+  assert.equal((await ghi(ql, P, q))[0], 403); assert.equal((await ghi(kt, P, q))[0], 200);
+  assert.equal((await ghi(kt, P, { ...q, trangThai: 'chot', kq: { dong: [] } }, rev()))[0], 400);
+  const c = { ...q, trangThai: 'chot', kq: { dong: [] }, sua: { G: { tien: 1, lyDo: 'a', qd: '1', ngayKy: '2027-01-08', duyet: 'BGH' } }, lichSu: [{ viec: 'Chốt phiếu' }] };
+  assert.equal((await ghi(kt, P, c, rev()))[0], 200); assert.equal((await ghi(kt, P, { ...c, trangThai: 'nhap' }, rev()))[0], 403);
+  assert.equal((await ghi(chu, P, { ...c, ngayCuoi: '2027-01-09' }, rev()))[0], 403); assert.equal((await ghi(chu, P, { ...c, trangThai: 'nhap' }, rev()))[0], 400);
+  assert.equal((await ghi(chu, P, { ...c, trangThai: 'nhap', kq: null, lichSu: [...c.lichSu, { viec: 'Mở lại phiếu', lyDo: 'nhập nhầm' }] }, rev()))[0], 200);
+});

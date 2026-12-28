@@ -40,7 +40,7 @@ const empty = (t, sub = '') => `<div class="card" style="text-align:center;paddi
 const ph = (title, sub, actions = '') => `<div class="ph"><div class="t"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${actions ? `<div class="bar">${actions}</div>` : ''}</div>`;
 
 /* ============================================================ trạng thái & dữ liệu */
-const COLS = ['hs', 'lichsu', 'kythu', 'kyhs', 'sothu', 'tienan', 'phatsinh', 'dongphuc', 'khoaso', 'tuvan'];
+const COLS = ['hs', 'lichsu', 'kythu', 'kyhs', 'sothu', 'tienan', 'phatsinh', 'dongphuc', 'khoaso', 'tuvan', 'quyettoan'];
 // SALE: chỉ có trang Biểu phí nhập học (trang sale.html, hoặc tài khoản vai trò Tuyển sinh trên máy chủ)
 const SALE = !!window.BAN_SALE || (window.PHIEN || {}).vaiTro === 'tuyen_sinh', KHOA_CS = window.BAN_SALE ? 'hp_coso_sale' : 'hp_coso';
 const S = { coSo: 'FLC', cfg: undefined, loaded: {}, q: '', f: {}, ky: null, sel: null, tab: {}, imp: null, tv: {}, cfgDraft: null, busy: false };
@@ -51,17 +51,17 @@ try { const c = localStorage.getItem(KHOA_CS); if (c) S.coSo = c; } catch (e) {}
 /* Ô cài đặt thêm từ 24/12/2026: cơ sở đã có cài đặt cũ thì điền sẵn theo quy tắc mục 2.1, trường sửa lại trong Cài đặt */
 // tên ưu đãi nói rõ là miễn / tặng / giảm 1 khoản nhập học thì trừ vào khoản đó, không trừ vào học phí
 function doanKhoan(ten) { const t = norm(ten); if (!/^(mien|tang|giam|uu dai|free)\b/.test(t) || /hoc phi/.test(t)) return ''; return /ghi danh|dang ky/.test(t) ? 'phiGhiDanh' : /\bcoc\b/.test(t) ? 'phiCoc' : /dong phuc/.test(t) ? 'phiDongPhuc' : /hoc thu|trai nghiem/.test(t) ? 'phiHocThu' : ''; }
-/* 20 khoản thu xuất MISA, thứ tự cố định: [tên, ĐVT, TK Có, có thuế GTGT]. TK theo yêu cầu của nhà trường 25/12/2026; trống = nhà trường chưa cho số */
-const DV_MISA = [['HP theo ngày', 'Ngày', '33871'], ['HP tháng', 'Tháng', '33871'], ['HP tháng (giai đoạn 2)', 'Tháng', '33871'], ['Bán trú', 'Ngày', '33872', 'co'], ['Xe buýt', 'Tháng', ''], ['PTT năm', 'Năm', '51131'], ['Học liệu năm', 'Năm', '51131'], ['Trông muộn 17h30–17h59', 'Lần', '51133', 'co'], ['Trông muộn 18h00–18h14', 'Lần', '51133', 'co'], ['Trông muộn 18h15–18h29', 'Lần', '51133', 'co'], ['Trông muộn 18h30–19h29', 'Lần', '51133', 'co'], ['Nộp muộn', 'Ngày', '711'], ['Phí khác', '', ''], ['PTT theo tháng', 'Tháng', '51131'], ['Học liệu theo tháng', 'Tháng', '51131'], ['Trông muộn 19h30–20h29', 'Lần', '51133', 'co'], ['Phí đăng ký (ghi danh)', 'Lần', ''], ['Học trải nghiệm', 'Tuần', ''], ['Set đồng phục nhập học', 'Set', '51134', 'co'], ['CLB thứ 7', 'Kỳ', '51135']];
+/* 21 khoản thu xuất MISA, thứ tự cố định: [tên, ĐVT, TK Có, có thuế GTGT]. TK theo yêu cầu của nhà trường 25/12/2026; trống = nhà trường chưa cho số */
+const DV_MISA = [['HP theo ngày', 'Ngày', '33871'], ['HP tháng', 'Tháng', '33871'], ['HP tháng (giai đoạn 2)', 'Tháng', '33871'], ['Bán trú', 'Ngày', '33872', 'co'], ['Xe buýt', 'Tháng', ''], ['PTT năm', 'Năm', '51131'], ['Học liệu năm', 'Năm', '51131'], ['Trông muộn 17h30–17h59', 'Lần', '51133', 'co'], ['Trông muộn 18h00–18h14', 'Lần', '51133', 'co'], ['Trông muộn 18h15–18h29', 'Lần', '51133', 'co'], ['Trông muộn 18h30–19h29', 'Lần', '51133', 'co'], ['Nộp muộn', 'Ngày', '711'], ['Phí khác', '', ''], ['PTT theo tháng', 'Tháng', '51131'], ['Học liệu theo tháng', 'Tháng', '51131'], ['Trông muộn 19h30–20h29', 'Lần', '51133', 'co'], ['Phí đăng ký (ghi danh)', 'Lần', ''], ['Học trải nghiệm', 'Tuần', ''], ['Set đồng phục nhập học', 'Set', '51134', 'co'], ['CLB thứ 7', 'Kỳ', '51135'], ['Phí đặt cọc (bé mất cọc)', 'Lần', '']];
 function boSungCfg(c) {
   const km = S.coSo === 'KM', cs = (c.coSo = c.coSo || {})[S.coSo] = (c.coSo || {})[S.coSo] || {};
   const dien = (o, d) => { for (const k in d) if (o[k] === undefined) o[k] = d[k]; };
   dien(cs, { hpMoi: km ? 5500000 : 10500000, hpMoi5: km ? 0 : 12000000, dgNgay5: km ? 0 : 550000, phiGhiDanh: km ? 3000000 : 5000000, phiCoc: km ? 3000000 : 5000000, phiDongPhuc: km ? 1200000 : 2800000, phiHocThu: km ? 2100000 : 3500000 });
   dien(c, { PhiThe: 'Thẻ Visa, Master, JCB, UPI phát hành tại Việt Nam: 1,4%\nThẻ ngân hàng có vốn nước ngoài tại Việt Nam: 2,8%\nThẻ ATM: 0,6%' });
-  if (!c.M_TKNo) c.M_TKNo = '131';
+  dien(c, HP.HOAN_HP_CFG); if (!c.M_TKNo) c.M_TKNo = '131';
   dien(c, { M_TKHH: '51134', M_VAT: 10, M_ThueKhong: 'KCT', M_TKThue: '33311' }); if (!c.M_TKHH) c.M_TKHH = '51134';
   const dv = c.misaDV = c.misaDV || [];
-  DV_MISA.forEach(([ten, dvt, tk, thue], i) => { if (!dv[i]) dv[i] = { stt: i + 1, ten, ma: '', hd: ten, dvt }; dien(dv[i], { tk, thue: thue || '' }); });
+  DV_MISA.forEach(([ten, dvt, tk, thue], i) => { if (!dv[i]) dv[i] = { stt: i + 1, ten, ma: '', hd: ten.replace(/ \(bé mất cọc\)$/, ''), dvt }; dien(dv[i], { tk, thue: thue || '' }); });
   (c.dmUuDai || []).forEach(u => dien(u, { khoan: doanKhoan(u.ten) }));
   (c.chinhSach || []).forEach(r => dien(r, { pv: r.ma === 'HIENHANH' ? '' : 'chon' }));
   return c;
@@ -106,8 +106,8 @@ function kyCtx(K) { return HP.ctx(S.cfg, S.coSo, { ten: K.ten, dau: K.dau, cuoi:
 const kyQuy = () => kyList().filter(k => k.loai !== 'thang');
 /* Gói đóng của bé trong 1 kỳ: K.chonKy[mã] do kế toán chọn khi phụ huynh trả lời ('PA' = gửi cả 3 phương án), không có thì theo gói đăng ký h.ky.
    Chưa đăng ký, chưa chọn: biểu phí hiện 3 phương án 3/6/12 tháng, công nợ tạm tính theo 3 tháng. */
-const chonCua = (K, h) => (K.chonKy || {})[h.ma] || (num(h.ky) ? '' : 'PA');
-const BO_KY_RIENG = { dongTu: '', dongDen: '', dongGoi: '' };
+const chonCua = (K, h) => (K.chonKy || {})[h.ma] || (num(h.ky) ? '' : HP.ngayNghi(h) && HP.toS(HP.ngayNghi(h)) <= K.cuoi ? 3 : 'PA');   // bé sắp nghỉ thì không gửi 3 phương án
+const boKyRieng = h => ({ dongTu: '', dongDen: '', dongGoi: '', ...(h.nghiDuKien && h.nghiDuKien === h.dongDen ? { nghiDuKien: '' } : {}) });
 const goiCua = (K, h) => { const c = chonCua(K, h); return c === 'PA' ? 3 : num(c) || num(h.ky); };
 /* Kỳ đóng khác 1/3/6/12 tháng: phụ huynh đóng 1 lần đến hết 1 tháng tự chọn (VD đến 31/07/2027 = 4 tháng). Ghi vào hồ sơ: dongTu, dongDen, dongGoi. */
 const coKyRieng = h => !!h.dongDen && h.dongDen >= todayS();   // còn hiệu lực hoặc sắp tới
@@ -119,11 +119,12 @@ async function hoiKyRieng(h, tu) {   // tu = ngày bắt đầu đóng (số ng�
   return ask('Kỳ đóng khác', `<p><b>${esc(h.ten || "Bé")}</b> đóng học phí 1 lần từ <b>${fd(tu)}</b> đến hết tháng phụ huynh chọn.</p>
     <label class="f"><span>Đóng đến hết ngày</span><select id="krDen">${optList(co.map((d, i) => [d, `${fd(d)} – ${i + 1} tháng${g && HP.toN(d) === HP.eom(g) ? ' (tháng ra trường)' : ''}`]), chon, false)}</select></label>
     <label class="f" style="margin-top:10px"><span>Ưu đãi tính như gói</span><select id="krGoi">${optList([['', 'Tự xếp theo số tháng'], ['3', 'Gói 3 tháng'], ['6', 'Gói 6 tháng'], ['12', 'Gói 12 tháng']], h.dongGoi || '', false)}</select></label>
-    <p class="note" id="krNote"></p>`, 'Chọn kỳ này', b => ({ dongTu: HP.toS(tu), dongDen: b.querySelector('#krDen').value, dongGoi: b.querySelector('#krGoi').value }));
+    ${h.ma ? `<label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="krNghi" style="width:auto" ${h.nghiDuKien && h.nghiDuKien === h.dongDen ? 'checked' : ''}> <b>Bé nghỉ học hẳn sau ngày này</b> (bán trú, xe buýt cũng chỉ thu đến ngày này)</label>` : ''}
+    <p class="note" id="krNote"></p>`, 'Chọn kỳ này', b => { const den = b.querySelector('#krDen').value, n = b.querySelector('#krNghi'); return { dongTu: HP.toS(tu), dongDen: den, dongGoi: b.querySelector('#krGoi').value, ...(n ? { nghiDuKien: n.checked ? den : h.nghiDuKien === h.dongDen ? '' : h.nghiDuKien || '' } : {}) }; });
 }
 // ask() dựng hộp xong mới gắn được ghi chú tự đổi theo lựa chọn
 function ghiChuKyRieng(h, tu) { ask.after = b => { const o = k => b.querySelector(k), g = h.raTruong ? HP.toN(h.raTruong) : HP.raMacDinh(h), ve = () => { const den = HP.toN(o('#krDen').value), n = HP.monthsBetween(tu, den) + 1, k = o('#krGoi').value || HP.goiTheoThang(n);
-  o('#krNote').textContent = `${n} tháng, xét ưu đãi như gói ${k} tháng.${g && den > g ? h.raTruong ? ` Hồ sơ ghi ngày ra trường ${fd(g)} nên chỉ thu đến ngày đó; sửa ngày ra trường trước nếu bé học tiếp.` : ` Bé học thêm sau ${fd(g)}: ngày ra trường tự dời đến ${fd(den)}, phát triển trường và học liệu các tháng học thêm thu theo tháng.` : ''} Bán trú, xe buýt vẫn thu theo quý.`; }; o('#krDen').onchange = o('#krGoi').onchange = ve; ve(); }; }
+  o('#krNote').textContent = `${n} tháng, xét ưu đãi như gói ${k} tháng.${g && den > g ? h.raTruong ? ` Hồ sơ ghi ngày ra trường ${fd(g)} nên chỉ thu đến ngày đó; sửa ngày ra trường trước nếu bé học tiếp.` : ` Bé học thêm sau ${fd(g)}: ngày ra trường tự dời đến ${fd(den)}, phát triển trường và học liệu các tháng học thêm thu theo tháng.` : ''} ${(o('#krNghi') || {}).checked ? `Học phí, bán trú, xe buýt chỉ thu đến ${fd(den)}, khi bé nghỉ thì làm quyết toán.` : 'Bán trú, xe buýt vẫn thu theo quý.'}`; }; o('#krDen').onchange = o('#krGoi').onchange = ve; if (o('#krNghi')) o('#krNghi').onchange = ve; ve(); }; }
 const chonKyRieng = (h, tu) => { ghiChuKyRieng(h, tu); return hoiKyRieng(h, tu); };
 async function datKyRieng(K, h, v) {   // từ trang Biểu phí: áp dụng ngay cho kỳ đang mở
   const r = await chonKyRieng(h, HP.toN(v.hpTu)); if (!r) return;
@@ -132,7 +133,7 @@ async function datKyRieng(K, h, v) {   // từ trang Biểu phí: áp dụng nga
 }
 async function datGoi(K, ma, v) {
   const d = clone(K); delete d._id; d.chonKy = d.chonKy || {}; const h = hsByMa(ma) || {}, cu = (calc().per[K._id] || {})[ma] || {};
-  if (cu.kyRieng) { if (!(await patchHS(ma, BO_KY_RIENG))) return; S.draft = null; }   // đổi sang gói thường thì bỏ kỳ đóng khác
+  if (cu.kyRieng) { if (!(await patchHS(ma, boKyRieng(h)))) return; S.draft = null; }   // đổi sang gói thường thì bỏ kỳ đóng khác
   if (v === '' || String(v) === String(num(h.ky) || 'PA')) delete d.chonKy[ma]; else d.chonKy[ma] = v;
   if (await put(`${base()}/kythu/${K._id}`, d)) toast(v === 'PA' ? 'Biểu phí của bé hiện 3 phương án' : `Kỳ này ${h.ten || ma} đóng ${v || h.ky} tháng`);
 }
@@ -174,6 +175,8 @@ function normSothu() {
   return Object.values(S.sothu).map(x => x.kyId ? x : Object.assign({}, x, { kyId: byTen[x.kyTen] || 'DAU' }));
 }
 function frozen(K, ma) { return S.kyhs[`${K._id}__${safe(ma)}`]; }
+const TRU_COC = 'Trừ vào đặt cọc';
+const qtCua = ma => S.quyettoan[safe(ma)], qtChot = ma => { const p = qtCua(ma); return p && p.trangThai === 'chot' && p.kq ? p : null; };
 function calc() {
   if (cache.v === ver) return cache;
   const cfg = S.cfg; if (!cfg) return {};
@@ -185,6 +188,8 @@ function calc() {
   const paid = {};  // paidTo đang chạy
   hs.forEach(h => paid[h.ma] = hpDenDau(h));
   const nhXong = {};  // bé đã được tính các khoản nộp 1 lần khi nhập học ở kỳ trước
+  const cpDa = {};  // cpDa[ma] = {tháng: số ngày nghỉ có phép đã hoàn}: ngày nhập muộn được hoàn bù đúng 1 lần
+  const ghiCp = (ma, v) => { const o = cpDa[ma] = cpDa[ma] || {}; for (const k in v.cpThang || {}) o[k] = num(o[k]) + num(v.cpThang[k]); };
   const bt = {};    // bt[ma] = lần thu bán trú gần nhất {tu, den, btDays}: kỳ sau hoàn đúng các tháng đó
   const ghiBt = (K, ma, v) => { if (v.btKyTu) bt[ma] = { tu: v.btKyTu, den: v.btKyDen, btDays: num(v.btDays) }; else if (K.loai !== 'thang') bt[ma] = { tu: K.dau, den: K.cuoi, btDays: num(v.btDays) }; };
   for (const K of kys) {
@@ -193,11 +198,12 @@ function calc() {
     const m = per[K._id] = {};
     const kt = K.loai === 'thang' ? null : kys.find(k => k.loai !== 'thang' && k.dau === K.truocTu && k.cuoi === K.truocDen);
     for (const h of hs) {
-      const fz = isChot ? frozen(K, h.ma) : null;
+      const qt = qtChot(h.ma), fz = isChot || qt ? frozen(K, h.ma) : null;
+      if (qt && !fz) continue;   // đã quyết toán: không vào kỳ nào nữa
       // bé nhập học trong kỳ nhưng sau khi kỳ đã chốt: vẫn tính, chờ "Chốt bổ sung" (nếu không sẽ sót tiền)
       const boSung = isChot && !fz && h.trangThai === 'Đang học' && h.nhapHoc >= K.dau && h.nhapHoc <= K.cuoi;
-      if (isChot && !boSung) {
-        if (fz) { ghiBt(K, h.ma, fz); if ((fz.nh || []).length) nhXong[h.ma] = true; m[h.ma] = Object.assign({ frozen: true }, fz); if (fz.hpDen) paid[h.ma] = Math.max(paid[h.ma], HP.toN(fz.hpDen)); }
+      if (fz || (isChot && !boSung)) {
+        if (fz) { ghiBt(K, h.ma, fz); ghiCp(h.ma, fz); if ((fz.nh || []).length) nhXong[h.ma] = true; m[h.ma] = Object.assign({ frozen: true }, fz); if (fz.hpDen) paid[h.ma] = Math.max(paid[h.ma], HP.toN(fz.hpDen)); }
         else if (K.loai !== 'thang') { if (h.blTu || h.busTu) ghiBt(K, h.ma, {}); else delete bt[h.ma]; }
         continue;
       }
@@ -213,7 +219,7 @@ function calc() {
         const rieng = !(K.chonKy || {})[h.ma] && HP.kyRieng(C, h, Math.max(C.dau, paid[h.ma] + 1, HP.toN(h.nhapHoc)));   // kỳ đóng khác đang có hiệu lực
         const chon = rieng ? '' : chonCua(K, h), hk = Object.assign({}, h, rieng ? { ky: num(h.ky) } : { ky: goiCua(K, h) }, (K.chonKy || {})[h.ma] ? { dongTu: h.dongDen ? '9999-12-31' : '' } : {}), act = h.trangThai === 'Đang học';
         if (C.thang && p && p.den >= K.cuoi) hk.ky = 0;   // quý này bé đã chọn gói 3/6/12: kỳ tháng chỉ còn phát sinh
-        const d1 = Object.assign({ lichsu: [{ ma: h.ma, den: HP.toS(paid[h.ma]) }], truoc, btDaThu: p ? p.den : '', phiNHXong: nhXong[h.ma] }, data);
+        const d1 = Object.assign({ lichsu: [{ ma: h.ma, den: HP.toS(paid[h.ma]) }], truoc, btDaThu: p ? p.den : '', phiNHXong: nhXong[h.ma], cpDaHoan: { ...cpDa[h.ma] } }, data);
         const b = HP.billing(C, hk, d1);
         if (C.thang && !num(b.phaiNop) && (isChot || !act || hk.ky !== 1)) continue;
         if (boSung && hk.ky === 1 && !num(b.phaiNop)) continue;   // bé đóng tháng nhập học từ tháng 2, 3 của quý: thu ở kỳ tháng
@@ -221,6 +227,7 @@ function calc() {
         if (!C.thang && act && chon === 'PA' && b.O) { v.chuaChon = true; v.pa = [3, 6, 12].map(k => { const hh = Object.assign({}, h, { ky: k }), x = HP.billing(C, hh, d1); return paView(C, K, hh, x); }); }
         if (act && truoc && truoc.busThang && !num(h.xeBus)) v.warn.push('Kỳ trước có thu xe buýt, nay mức xe = 0: phần mềm không hoàn. Nếu trường duyệt hoàn, nhập lại mức xe, ngày ngừng đi và chọn "Trường duyệt hoàn"');
         if (v.nh.length) nhXong[h.ma] = true;
+        ghiCp(h.ma, v);
         if (v.chuaChon) v.warn.push(CHUA_CHON);
         if (boSung) v.boSung = true;
         if (!C.thang || hk.ky === 1) ghiBt(K, h.ma, v);
@@ -234,15 +241,16 @@ function calc() {
     const st = sothu.filter(x => x.ma === h.ma);
     const payK = id => st.filter(x => x.kyId === id).reduce((s, x) => s + num(x.tien), 0);
     let bal = soDuMo(h) - payK('DAU');
-    const rows = [];
-    for (const K of kys) {
+    const rows = [], qt = qtChot(h.ma), cuoiQT = qt ? kys.reduce((a, K, i) => per[K._id][h.ma] ? i : a, -1) : -2;
+    if (qt && cuoiQT < 0) bal += num(qt.kq.butToan) - payK('QT');
+    for (const [i, K] of kys.entries()) {
       const v = per[K._id][h.ma]; const pn = v ? num(v.phaiNop) : 0; const pd = payK(K._id);
       rows.push({ K, noTruoc: bal, phaiNop: pn, tong: bal + pn, daNop: pd, conLai: bal + pn - pd });
-      bal = bal + pn - pd;
+      bal = bal + pn - pd; if (i === cuoiQT) bal += num(qt.kq.butToan) - payK('QT');   // bút toán quyết toán và tiền chi trả
     }
-    const known = new Set(['DAU', ...kys.map(k => k._id)]);
+    const known = new Set(['DAU', ...(qt ? ['QT'] : []), ...kys.map(k => k._id)]);
     const other = st.filter(x => !known.has(x.kyId)).reduce((s, x) => s + num(x.tien), 0);
-    ledger[h.ma] = { soDu: soDuMo(h), traDau: payK('DAU'), rows, bal: bal - other, byKy: Object.fromEntries(rows.map(r => [r.K._id, r])), payments: st };
+    ledger[h.ma] = { qt: qt ? num(qt.kq.butToan) : 0, soDu: soDuMo(h), traDau: payK('DAU'), rows, bal: bal - other, byKy: Object.fromEntries(rows.map(r => [r.K._id, r])), payments: st };
   }
   cache = { v: ver, hs, kys, per, ledger, sothu, tienan, paidNow: paid };
   return cache;
@@ -272,8 +280,8 @@ function canhBaoSot(C, h, b) {
   }
   if (h.trangThai === 'Nghỉ học' && h.raTruong) {
     const g = HP.toN(h.raTruong);
-    if (g >= b.kt1 && g < b.kt2) w.push(`Nghỉ học ${fd(g)}: bán trú đã tự hoàn; hoàn HP và đặt cọc phải quyết toán tay`);
-    else if (g >= C.dau && g <= C.cuoi) w.push(`Nghỉ học ${fd(g)} trong kỳ này: phần mềm không thu các ngày bé còn học – kiểm tra`);
+    if (g >= b.kt1 && g < b.kt2) w.push(`Nghỉ học ${fd(g)}: chưa có phiếu quyết toán. Làm ở trang "Nghỉ học & đặt cọc"`);
+    else if (g >= C.dau && g <= C.cuoi) w.push(`Nghỉ học ${fd(g)} trong kỳ này: để "Đang học" kèm Ngày nghỉ dự kiến rồi làm phiếu quyết toán, nếu không kỳ này không thu các ngày bé còn học`);
   }
   return w;
 }
@@ -287,6 +295,7 @@ function liveView(C, K, h, b) {
     hpTu: b.O ? HP.toS(b.J) : '', hpDen: b.O ? HP.toS(b.N) : '', soThang: b.O,
     hp: b.hp, banTru: b.banTru, btDays: b.btDays, ptt: b.ptt, hl: b.hl, bus: b.bus, busThang: b.busThang, busDC: b.busDC, dcDays: b.dcDays, dongPhuc: b.dongPhuc, trongMuon: b.trongMuon, nopMuon: b.nopMuon, khac: b.khac, clb: b.clb, phiNH: b.phiNH, nh: b.nhLines,
     tongThu: b.tongThu, tongHoan: b.tongHoan, cpDays: b.cpDays, hoanBT: b.hoanBT, hoanKhac: b.hoanKhac, phaiNop: b.phaiNop, ud: b.ud, udDoan: udView(b), hpThang: b.months.map(x => [HP.toS(x.E).slice(0, 7), x.amount]),
+    goi: b.k, cpThang: b.cpThang, cpMuon: b.cpMuon, ktDen: HP.toS(b.kt2), btTu: HP.toS(b.btTu), btDen: HP.toS(b.btDen), ...(b.catNghi ? { catNghi: true } : {}),
     ...(!C.thang || num(h.ky) === 1 ? { btKyTu: K.dau, btKyDen: HP.toS(b.cuoi) } : {}), warn: b.warn.concat(canhBaoSot(C, h, b)),
     lines: noticeLines(C, K, h, b), misa: misaLines(C, K, h, b), dp: b.dpList.map(x => ({ hh: x.hh, ten: x.ten, dvt: x.dvt, sl: num(x.sl), gia: num(x.gia) })),
   };
@@ -298,7 +307,7 @@ const NAV = SALE ? [['TUYỂN SINH', [['tu-van', 'Biểu phí nhập học', '�
   ['THIẾT LẬP (làm 1 lần)', [['cai-dat', 'Cài đặt phí & ưu đãi', 1], ['hoc-sinh', 'Hồ sơ học sinh', 2], ['uu-dai', 'Học phí & ưu đãi từng bé', 3]]],
   ['HẰNG THÁNG', [['tien-an', 'Sổ tiền ăn', 4], ['phat-sinh', 'Phát sinh & đồng phục', 5]]],
   ['KỲ THU', [['ky-thu', 'Tạo & chốt kỳ thu', 6], ['bieu-phi', 'Biểu phí gửi PH', 7], ['misa', 'Xuất MISA', 8]]],
-  ['THEO DÕI', [['thu-tien', 'Thu tiền', 9], ['theo-doi', 'Theo dõi học phí', 10], ['cong-no', 'Công nợ', 11], ['so-qd', 'Sổ quyết định riêng', '§'], ['du-toan', 'Dự toán', 12]]],
+  ['THEO DÕI', [['thu-tien', 'Thu tiền', 9], ['theo-doi', 'Theo dõi học phí', 10], ['cong-no', 'Công nợ', 11], ['quyet-toan', 'Nghỉ học & đặt cọc', '⇥'], ['so-qd', 'Sổ quyết định riêng', '§'], ['du-toan', 'Dự toán', 12]]],
   ['TUYỂN SINH', [['tu-van', 'Biểu phí nhập học', '?']]],
 ];
 const VIEWS = {};
@@ -385,7 +394,7 @@ VIEWS['tong-quan'] = app => {
   const L = K ? act.map(h => (ledger[h.ma] || {}).byKy?.[K._id]).filter(Boolean) : [];
   const sum = k => L.reduce((s, r) => s + r[k], 0);
   const step = (ok, n, t, sub, href, todo) => `<a class="step ${ok ? 'done' : todo ? 'todo' : ''}" href="#${href}"><b><span class="d">${ok ? '✓' : n}</span>${t}</b><small>${sub}</small></a>`;
-  app.innerHTML = `${ph(`Cơ sở ${esc(cs.ten || S.coSo)}`, `${act.length} bé đang học · năm học ${esc(cf.NamHoc || '')}`)}${nhacThang()}${nhacXe()}
+  app.innerHTML = `${ph(`Cơ sở ${esc(cs.ten || S.coSo)}`, `${act.length} bé đang học · năm học ${esc(cf.NamHoc || '')}`)}${nhacThang()}${nhacNghi()}${nhacXe()}
   <div class="card"><h2>Quy trình mỗi kỳ thu</h2><p class="muted" style="margin-top:-4px">Làm lần lượt từ trái sang phải. Ô màu cam là việc nên làm tiếp.</p>
   <div class="steps">
     ${step((cf.chinhSach || []).length && cs.tienAn, 1, 'Cài đặt', 'Phí, chính sách, ưu đãi, MISA', 'cai-dat')}
@@ -459,7 +468,7 @@ const readVal = (t, v) => t === 'money' ? num(v) : t === 'pct' ? (v === '' ? '' 
 const CS = p => `coSo.${S.coSo}.${p}`;
 const CFG_TABS = [
   ['coso', 'Cơ sở & in ấn', () => [['Thông tin in trên biểu phí', [[CS('ten'), 'Tên cơ sở'], [CS('he'), 'Hệ (quốc tế / song ngữ)'], [CS('td1'), 'Dòng tiêu đề 1 (tên công ty)', 'w'], [CS('td2'), 'Dòng 2 (địa chỉ)', 'w'], [CS('td3'), 'Số điện thoại'], [CS('td4'), 'Website'], [CS('td5'), 'Email'], ['NguoiLap', 'Người lập biểu'], ['Logo', 'Logo', 'anh'], ['ChuKy', 'Ảnh chữ ký người lập biểu (nền trắng hoặc trong suốt)', 'anh']]], ['Tài khoản nhận tiền (in trên biểu phí)', [[CS('tkTen'), 'Tên tài khoản', 'w'], [CS('tkSo'), 'Số tài khoản'], [CS('tkNH'), 'Ngân hàng'], [CS('anhQR'), 'Ảnh QR riêng (để trống: phần mềm tự tạo mã VietQR có sẵn số tiền và nội dung)', 'anh'], ['PhiThe', 'Phí quẹt thẻ (mỗi dòng 1 loại)', 'dai']]]]],
-  ['phi', 'Loại phí & đơn giá', () => [['Học phí', [[CS('hpMoi'), 'Học phí cơ bản hiện hành cho HS mới (đ/tháng)', 'money'], [CS('hpMoi5'), 'HP cơ bản cho bé nhập học lúc 5–6 tuổi (trống = như trên)', 'money'], [CS('dgNgay'), 'HP theo ngày khi nhập học giữa tháng (đ/ngày)', 'money'], [CS('dgNgay5'), 'HP theo ngày, bé nhập học lúc 5–6 tuổi', 'money'], ['LamTron', 'Làm tròn HP sau giảm (-3 = nghìn đồng)', 'num']]], ['Bán trú', [[CS('tienAn'), 'Phí bán trú (đ/ngày)', 'money']]], ['Các khoản khi nhập học (in trên Biểu phí nhập học)', [[CS('phiGhiDanh'), 'Phí đăng ký (nộp 1 lần)', 'money'], [CS('phiCoc'), 'Phí đặt cọc', 'money'], [CS('phiDongPhuc'), 'Set đồng phục, đồ dùng cá nhân', 'money'], [CS('phiHocThu'), '1 tuần học trải nghiệm', 'money']]], ['Phí phát triển trường & học liệu (thu tháng 7)', [['MocHSCu', 'Nhập học trước ngày này tính là HS cũ', 'date'], ['PTT_Cu', 'PTT/năm – HS cũ', 'money'], ['HL_Cu', 'Học liệu/năm – HS cũ', 'money'], [CS('pttMoi'), 'PTT/năm – HS mới', 'money'], [CS('hlMoi'), 'Học liệu/năm – HS mới', 'money'], ['PTT_Thang', 'Nhập học từ tháng 8, hoặc HS mới đóng theo tháng: PTT (đ/tháng)', 'money'], ['HL_Thang', 'Nhập học từ tháng 8: học liệu (đ/tháng, để trống = bằng PTT)', 'money'], ['PTT_ThangCu', 'Bé đóng theo tháng, HS cũ: PTT (đ/tháng, trống = phí năm / 12)', 'money'], ['HL_ThangCu', 'Bé đóng theo tháng, HS cũ: học liệu (đ/tháng, trống = phí năm / 12)', 'money']]], ['Phí phát sinh', [['TM1', 'Trông muộn 17h30–17h59 (đ/lần)', 'money'], ['TM2', 'Trông muộn 18h00–18h14', 'money'], ['TM3', 'Trông muộn 18h15–18h29', 'money'], ['TM4', 'Trông muộn 18h30–19h29 (đ/lần, VD 200.000)', 'money'], ['TM5', 'Trông muộn 19h30–20h29 (đ/lần, VD 300.000)', 'money'], ['PhiNopMuon', 'Phí nộp học phí muộn (đ/ngày)', 'money']]]], 'hangHoa'],
+  ['phi', 'Loại phí & đơn giá', () => [['Học phí', [[CS('hpMoi'), 'Học phí cơ bản hiện hành cho HS mới (đ/tháng)', 'money'], [CS('hpMoi5'), 'HP cơ bản cho bé nhập học lúc 5–6 tuổi (trống = như trên)', 'money'], [CS('dgNgay'), 'HP theo ngày khi nhập học giữa tháng (đ/ngày)', 'money'], [CS('dgNgay5'), 'HP theo ngày, bé nhập học lúc 5–6 tuổi', 'money'], ['LamTron', 'Làm tròn HP sau giảm (-3 = nghìn đồng)', 'num']]], ['Bán trú', [[CS('tienAn'), 'Phí bán trú (đ/ngày)', 'money']]], ['Hoàn học phí khi nghỉ học giữa chừng (báo trước 30 ngày, còn trên 1 tháng)', [['HoanHP3', 'Đóng 3 tháng: hoàn', 'pct'], ['HoanHP6', 'Đóng 6 tháng: hoàn', 'pct'], ['HoanHP12', 'Đóng 12 tháng: hoàn', 'pct']]], ['Các khoản khi nhập học (in trên Biểu phí nhập học)', [[CS('phiGhiDanh'), 'Phí đăng ký (nộp 1 lần)', 'money'], [CS('phiCoc'), 'Phí đặt cọc', 'money'], [CS('phiDongPhuc'), 'Set đồng phục, đồ dùng cá nhân', 'money'], [CS('phiHocThu'), '1 tuần học trải nghiệm', 'money']]], ['Phí phát triển trường & học liệu (thu tháng 7)', [['MocHSCu', 'Nhập học trước ngày này tính là HS cũ', 'date'], ['PTT_Cu', 'PTT/năm – HS cũ', 'money'], ['HL_Cu', 'Học liệu/năm – HS cũ', 'money'], [CS('pttMoi'), 'PTT/năm – HS mới', 'money'], [CS('hlMoi'), 'Học liệu/năm – HS mới', 'money'], ['PTT_Thang', 'Nhập học từ tháng 8, hoặc HS mới đóng theo tháng: PTT (đ/tháng)', 'money'], ['HL_Thang', 'Nhập học từ tháng 8: học liệu (đ/tháng, để trống = bằng PTT)', 'money'], ['PTT_ThangCu', 'Bé đóng theo tháng, HS cũ: PTT (đ/tháng, trống = phí năm / 12)', 'money'], ['HL_ThangCu', 'Bé đóng theo tháng, HS cũ: học liệu (đ/tháng, trống = phí năm / 12)', 'money']]], ['Phí phát sinh', [['TM1', 'Trông muộn 17h30–17h59 (đ/lần)', 'money'], ['TM2', 'Trông muộn 18h00–18h14', 'money'], ['TM3', 'Trông muộn 18h15–18h29', 'money'], ['TM4', 'Trông muộn 18h30–19h29 (đ/lần, VD 200.000)', 'money'], ['TM5', 'Trông muộn 19h30–20h29 (đ/lần, VD 300.000)', 'money'], ['PhiNopMuon', 'Phí nộp học phí muộn (đ/ngày)', 'money']]]], 'hangHoa'],
   ['chinhsach', 'Chính sách ưu đãi chung', () => [], 'chinhSach'],
   ['danhmuc', 'Danh mục ưu đãi', () => [], 'dmUuDai'],
   ['chuongtrinh', 'Chương trình ưu đãi', () => []],
@@ -469,7 +478,7 @@ const CFG_TABS = [
 const TABLES = {
   chinhSach: ['Chính sách chung theo năm học / khóa', [['ma', 'Mã', 'ma'], ['ten', 'Diễn giải', 'w'], ['tu', 'Áp dụng từ', 'date'], ['den', 'Đến ngày', 'date'], ['pv', 'Áp dụng cho', 'pv'], ['ky', 'Kỳ đóng', 'num'], ['nam', 'Từ năm học thứ', 'num'], ['pct', '% giảm', 'pct'], ['tran', 'Trần tổng giảm %', 'pct'], ['soUD', 'Số UĐ tối đa', 'num'], ['note', 'Số QĐ / ghi chú', 'w']], 'Mỗi dòng 1 mức giảm theo kỳ đóng. Năm học mới: điền "Đến ngày" cho dòng cũ, bấm "Chép sang năm học mới" rồi sửa tên mã, ngày và mức giảm. Dòng cũ vẫn giữ để xem lại, các bé tự chuyển sang chính sách mới từ ngày áp dụng. Bé nào cần trần riêng (VD 20%) thì đặt ở trang "Học phí & ưu đãi từng bé", không sửa ở đây.'],
   dmUuDai: ['Danh mục loại ưu đãi', [['ma', 'Mã', 'mang'], ['ten', 'Tên (in lên biểu phí)', 'w'], ['khoan', 'Trừ vào khoản', 'khoanUD'], ['kt', 'Tính theo', 'kt'], ['pct', '% giảm', 'pct'], ['tien', 'Số tiền (đ)', 'money'], ['gd', 'Loại', 'gd'], ['ky', 'Áp dụng khi đóng', 'kyd'], ['qd', 'Số QĐ', 'ma'], ['note', 'Ghi chú', 'w']], '<b>Trừ vào khoản</b>: "Học phí" là giảm học phí mỗi tháng; chọn Phí ghi danh, Đặt cọc, Đồng phục hoặc Học trải nghiệm thì trừ 1 lần vào đúng khoản đó khi nhập học (miễn hẳn thì ghi 100%). <b>Giảm số tiền</b>: trừ thẳng số tiền đó, vẫn tính chung với các ưu đãi khác và trần giảm. <b>Học phí còn</b>: mỗi tháng thu đúng số tiền đó, không cộng ưu đãi khác, không chặn trần. "Đặc biệt" = ưu đãi giai đoạn đầu có hạn, khi còn hạn và đúng gói đang đóng thì chưa áp chính sách chung. "Riêng" = cộng thêm cùng chính sách chung.'],
-  misaDV: ['Mã dịch vụ MISA cho từng khoản thu', [['stt', 'STT', 'num'], ['ten', 'Khoản thu', 'w'], ['ma', 'Mã dịch vụ MISA', 'ma'], ['tk', 'TK Có', 'tk'], ['thue', 'Thuế GTGT', 'thue'], ['hd', 'Tên in trên hóa đơn', 'w'], ['dvt', 'ĐVT', 'tk']], 'Các mức phí trong Cài đặt đều <b>đã gồm thuế</b>: khoản "Có thuế GTGT" thì file MISA tự tách tiền trước thuế và tiền thuế, tổng không đổi. Đặt cọc là tiền giữ hộ nên không có trong file. Thứ tự dòng cố định: 1 HP theo ngày, 2–3 HP tháng, 4 bán trú, 5 xe bus, 6 PTT năm, 7 HL năm, 8–11 trông muộn (11 = 18h30–19h29), 12 nộp muộn, 13 phí khác, 14–15 PTT/HL theo tháng, 16 trông muộn 19h30–20h29 (trống thì dùng mã dòng 11), 17–19 các khoản nhập học, 20 CLB thứ 7.'],
+  misaDV: ['Mã dịch vụ MISA cho từng khoản thu', [['stt', 'STT', 'num'], ['ten', 'Khoản thu', 'w'], ['ma', 'Mã dịch vụ MISA', 'ma'], ['tk', 'TK Có', 'tk'], ['thue', 'Thuế GTGT', 'thue'], ['hd', 'Tên in trên hóa đơn', 'w'], ['dvt', 'ĐVT', 'tk']], 'Các mức phí trong Cài đặt đều <b>đã gồm thuế</b>: khoản "Có thuế GTGT" thì file MISA tự tách tiền trước thuế và tiền thuế, tổng không đổi. Đặt cọc là tiền giữ hộ nên không có trong file, chỉ xuất hóa đơn khi bé mất cọc. Thứ tự dòng cố định: 1 HP theo ngày, 2–3 HP tháng, 4 bán trú, 5 xe bus, 6 PTT năm, 7 HL năm, 8–11 trông muộn (11 = 18h30–19h29), 12 nộp muộn, 13 phí khác, 14–15 PTT/HL theo tháng, 16 trông muộn 19h30–20h29 (trống thì dùng mã dòng 11), 17–19 các khoản nhập học, 20 CLB thứ 7, 21 phí đặt cọc khi bé mất cọc.'],
   hangHoa: ['Danh mục đồng phục (mã hàng MISA)', [['ma', 'Mã hàng', 'ma'], ['ten', 'Tên hàng', 'w'], ['dvt', 'ĐVT'], ['gia', 'Đơn giá', 'money']], 'Mã phải trùng mã trên MISA để đẩy hóa đơn. Nạp nhanh: xuất danh mục hàng hóa từ MISA ra Excel rồi bấm "Nạp từ Excel" (cần cột Mã và Tên, có thêm Đơn vị tính, Đơn giá càng tốt).'],
 };
 VIEWS['cai-dat'] = app => {
@@ -480,7 +489,7 @@ VIEWS['cai-dat'] = app => {
   const fields = T[2]().map(([t, fs]) => `<div class="card"><h2>${t}</h2><div class="grid">${fs.map(([p, l, ty]) => `<label class="f"><span>${l}</span>${inputFor(ty, getP(c, p), `data-p="${p}" data-t="${ty || ''}"`)}</label>`).join('')}</div></div>`).join('');
   const table = key => { const [title, fs, note] = TABLES[key]; return `<div class="card"><h2>${title}</h2>${note ? `<p class="note">${note}</p>` : ''}${key === 'dmUuDai' ? loiDanhMuc(c[key]).map(x => `<p class="warn">${esc(x)}</p>`).join('') : ''}
     <div class="tbl"><table><thead><tr>${fs.map(f => `<th>${f[1]}</th>`).join('')}<th></th></tr></thead><tbody>
-    ${(c[key] || []).map((r, i) => `<tr>${fs.map(([k, , ty]) => `<td>${inputFor(ty, r[k], `data-tb="${key}" data-i="${i}" data-k="${k}" data-t="${ty || ''}"`)}</td>`).join('')}<td>${key === 'misaDV' && i < 20 ? '' : `<button class="link" data-tdel="${key}" data-i="${i}" aria-label="Xóa dòng">✕</button>`}</td></tr>`).join('')}
+    ${(c[key] || []).map((r, i) => `<tr>${fs.map(([k, , ty]) => `<td>${inputFor(ty, r[k], `data-tb="${key}" data-i="${i}" data-k="${k}" data-t="${ty || ''}"`)}</td>`).join('')}<td>${key === 'misaDV' && i < 21 ? '' : `<button class="link" data-tdel="${key}" data-i="${i}" aria-label="Xóa dòng">✕</button>`}</td></tr>`).join('')}
     </tbody></table></div><div class="bar"><button data-tadd="${key}">+ Thêm dòng</button>${key === 'chinhSach' ? '<button id="csChep">Chép sang năm học mới</button>' : ''}<span class="sp"></span>${nutBang(key)}</div></div>`; };
   let body = fields + (T[3] ? table(T[3]) : '');
   if (tab === 'namhoc') body += `<details class="card"><summary style="cursor:pointer"><b>Ngày nghỉ khi tính hạn nộp của bé đóng theo tháng</b> <span class="muted">(không bắt buộc)</span></summary><p class="note">Chỉ dùng để đếm 5 ngày làm việc và xác định ngày học đầu tiên của tháng. <b>Không liên quan tiền ăn</b>: ngày lễ được văn phòng cộng vào ô "Nghỉ có phép" ở Sổ tiền ăn. Mỗi dòng 1 ngày dd/mm/yyyy.</p><textarea id="cfgLe" rows="8" style="max-width:320px">${esc((c.ngayLe || []).map(fd).join('\n'))}</textarea></details>`;
@@ -623,6 +632,9 @@ const IMP = {
       return put(`${base()}/hs/${safe(d.ma)}`, d); } },
   sodu: { title: 'học phí đã đóng và số dư lần đầu', student: true, fields: [fMa, fTen, F('den', 'Đã đóng HP đến ngày', [/dong hp den|da dong|hp den|den ngay/], 'date'), F('soDu', 'Số dư (+ còn nợ, − đã đóng trước / nộp thừa)', [/so du|cong no|con no|con lai/], 'money'), F('note', 'Ghi chú', [/ghi chu|note/])],
     apply: async r => patchHS(r.ma, Object.assign(r.den ? { hpDenDau: r.den } : {}, r._has.soDu ? { soDuDau: r.soDu } : {}, r.note ? { soDuNote: r.note } : {})) },
+  coc: { title: 'tiền đặt cọc', student: true, fields: [fMa, fTen, F('ngayCoc', 'Ngày nộp cọc', [/^ngay/], 'date'), F('tienCoc', 'Số tiền cọc đã thu', [/tien coc|so tien|dat coc|^coc/], 'money'), F('note', 'Ghi chú', [/ghi chu/])],
+    check: r => !r._has.tienCoc ? 'Thiếu số tiền cọc (miễn cọc thì ghi 0)' : num(r.tienCoc) < 0 ? 'Số tiền cọc không được âm' : qtChot(r.ma) ? 'Bé đã chốt quyết toán' : '',
+    apply: r => { const h = hsByMa(r.ma) || {}; return patchHS(r.ma, { tienCoc: num(r.tienCoc), ...(r.ngayCoc ? { ngayCoc: r.ngayCoc } : {}), ...(r.note ? { cocGhiChu: r.note } : {}), cocTT: !num(r.tienCoc) ? 'Miễn cọc' : h.cocTT && h.cocTT !== 'Miễn cọc' ? h.cocTT : 'Đang giữ' }); } },
   tienan: { title: 'tiền ăn', student: true, extra: 'thang', fields: [fMa, fTen, F('thang', 'Tháng (mm/yyyy, trống = tháng đang chọn)', [/^thang( |$)/], 'month'), F('cp', 'Nghỉ có phép (ngày)', [/co phep|nghi cp|^cp$/], 'num'), F('kp', 'Nghỉ không phép (ngày)', [/khong phep|nghi kp|^kp$/], 'num'), F('an', 'Ngày ăn thực tế', [/an thuc te|so ngay an|ngay di hoc/], 'num'), F('note', 'Ghi chú', [/ghi chu/])],
     check: (r, I) => { const key = r.thang || (I || {}).thang, h = hsByMa(r.ma); if (!key || !h) return ''; if (daKhoa('ta_' + key)) return `Sổ tháng ${fm(key + '-01')} đã khóa`;
       const hoc = HP.schoolDays(HP.ctx(S.cfg, S.coSo), h, HP.toN(key + '-01')), l = HP.soNgayLech(hoc, r._has.an ? r : { cp: r.cp, kp: r.kp }); return l ? chuLech(l, hoc) : ''; },
@@ -719,7 +731,7 @@ function drawImp() {
 const TT = ['Đang học', 'Bảo lưu', 'Nghỉ học', 'Ra trường'];
 // nhập 1 lần khi bắt đầu dùng phần mềm; sau đó phần mềm tự theo dõi
 const HS_DAU = [['hpDenDau', 'Đã đóng học phí đến ngày', 'date'], ['soDuDau', 'Số dư: dương là còn nợ, âm là đã đóng trước / nộp thừa', 'money'], ['soDuLa', 'Nếu số dư âm thì đó là', 'sd'], ['soDuNote', 'Ghi chú']];
-const HS_FORM = [['ma', 'Mã HS'], ['ten', 'Họ tên bé'], ['lop', 'Lớp'], ['ngaySinh', 'Ngày sinh', 'date'], ['nhapHoc', 'Ngày nhập học', 'date'], ['ngayCoc', 'Ngày đặt cọc (để xét chương trình ưu đãi)', 'date'], ['trangThai', 'Trạng thái', 'sel'], ['raTruong', 'Ngày ra trường / ngày nghỉ học (nếu khác 30/6 năm bé 6 tuổi)', 'date'], ['blTu', 'Bảo lưu từ ngày', 'date'], ['blDen', 'Bảo lưu đến ngày', 'date'], ['maKH', 'Mã khách hàng MISA'], ['tenKH', 'Tên phụ huynh (in hóa đơn)'], ['sdt', 'Số điện thoại'], ['email', 'Email'], ['cccd', 'MST / CCCD'], ['diaChi', 'Địa chỉ'], ['ghiChu', 'Ghi chú']];
+const HS_FORM = [['ma', 'Mã HS'], ['ten', 'Họ tên bé'], ['lop', 'Lớp'], ['ngaySinh', 'Ngày sinh', 'date'], ['nhapHoc', 'Ngày nhập học', 'date'], ['ngayCoc', 'Ngày đặt cọc (để xét chương trình ưu đãi)', 'date'], ['tienCoc', 'Tiền đặt cọc đã thu (0 = miễn cọc)', 'money'], ['trangThai', 'Trạng thái', 'sel'], ['raTruong', 'Ngày ra trường / ngày nghỉ học (nếu khác 30/6 năm bé 6 tuổi)', 'date'], ['nghiDuKien', 'Ngày nghỉ dự kiến (phụ huynh báo trước, kỳ thu chỉ tính đến ngày này)', 'date'], ['blTu', 'Bảo lưu từ ngày', 'date'], ['blDen', 'Bảo lưu đến ngày', 'date'], ['maKH', 'Mã khách hàng MISA'], ['tenKH', 'Tên phụ huynh (in hóa đơn)'], ['sdt', 'Số điện thoại'], ['email', 'Email'], ['cccd', 'MST / CCCD'], ['diaChi', 'Địa chỉ'], ['ghiChu', 'Ghi chú']];
 VIEWS['hoc-sinh'] = app => {
   const hs = allHS(); const f = S.f;
   const list = filterHS(hs, S.q, { lop: f.lop, tt: f.tt ?? 'Đang học' });
@@ -741,15 +753,15 @@ VIEWS['hoc-sinh'] = app => {
   bindImp('hs'); bindImp('sodu');
 };
 async function editHS(ma) {
-  const h = ma ? clone(hsByMa(ma)) : { ma: '', ten: '', trangThai: 'Đang học', ky: '', uuDai: [], csMa: 'HIENHANH' };
+  const h = ma ? clone(hsByMa(ma)) : { ma: '', ten: '', trangThai: 'Đang học', ky: '', uuDai: [], csMa: 'HIENHANH', tienCoc: goiYCoc() };
   const o1 = ([k, l, t]) => `<label class="f"><span>${l}${['ma', 'ten', 'ngaySinh', 'nhapHoc'].includes(k) ? ' <b class="warn">*</b>' : ''}</span>${t === 'sel' ? `<select data-hf="${k}">${optList(TT, h[k], false)}</select>` : t === 'sd' ? `<select data-hf="${k}">${optList([['', num(h.soDuDau) < 0 ? 'Tự nhận: ' + (laHPTruoc(h) ? 'học phí đóng trước' : 'tiền nộp thừa') : 'Tự nhận theo số tiền'], ['hp', 'Học phí đóng trước: không trừ vào khoản khác'], ['thua', 'Tiền nộp thừa: trừ vào kỳ tới']], h[k], false)}</select>` : `<input data-hf="${k}" ${t === 'date' ? 'type="date"' : t === 'money' ? 'class="n" data-tien' : ''} value="${esc(t === 'money' ? (h[k] === '' || h[k] == null ? '' : money(h[k])) : h[k] ?? '')}" ${k === 'ma' && ma ? 'readonly' : ''}>`}</label>`;
   const html = `<div class="grid">${HS_FORM.map(o1).join('')}</div>
   <h3>Khi bắt đầu dùng phần mềm <span class="muted">(nhập 1 lần, bé mới thì bỏ trống)</span></h3><div class="grid">${HS_DAU.map(o1).join('')}</div>
   <p class="note">Phụ huynh đã đóng học phí trước: nhập <b>Đã đóng học phí đến ngày</b>, kỳ thu sẽ không thu lại và chỉ còn bán trú, trông muộn, đồng phục… Tiền học phí đóng trước không bị trừ vào các khoản đó.</p>
-  ${ma ? `<p class="note"><a href="#uu-dai" id="goUD">Xem học phí & ưu đãi của bé →</a></p><label style="display:flex;gap:8px;align-items:center;margin-top:8px" class="warn"><input type="checkbox" data-hf="_del"> Xóa hồ sơ này (lịch sử thu tiền vẫn giữ)</label>` : ''}`;
-  ask.after = b => { const g = b.querySelector('#goUD'); if (g) g.onclick = () => { S.sel = ma; $('#dlg').close(); }; };
+  ${ma ? `<p class="note"><a href="#uu-dai" id="goUD">Xem học phí & ưu đãi của bé →</a> &nbsp; <a href="#quyet-toan" id="goQT">Quyết toán nghỉ học / ra trường →</a></p><label style="display:flex;gap:8px;align-items:center;margin-top:8px" class="warn"><input type="checkbox" data-hf="_del"> Xóa hồ sơ này (lịch sử thu tiền vẫn giữ)</label>` : ''}`;
+  ask.after = b => { const g = b.querySelector('#goUD'); if (g) g.onclick = () => { S.sel = ma; $('#dlg').close(); }; const q = b.querySelector('#goQT'); if (q) q.onclick = e => { e.preventDefault(); $('#dlg').close(); moQT(ma); }; };
   const r = await ask(ma ? h.ten : 'Thêm học sinh', html, 'Lưu', b => { const o = {}; b.querySelectorAll('[data-hf]').forEach(e => o[e.dataset.hf] = e.type === 'checkbox' ? e.checked : 'tien' in e.dataset ? (e.value.trim() === '' ? '' : num(e.value)) : e.value.trim()); return o; },
-    b => { const g = k => b.querySelector(`[data-hf=${k}]`), v = k => (g(k) ? g(k).value.trim() : ''); if (g('_del') && g('_del').checked) return ''; return !v('ma') ? 'Chưa nhập mã HS' : !v('ten') ? 'Chưa nhập họ tên bé' : (thieuNgay({ ngaySinh: v('ngaySinh'), nhapHoc: v('nhapHoc') }) || (!ma && hsByMa(v('ma')) ? 'Mã HS đã tồn tại' : '')); });
+    b => { const g = k => b.querySelector(`[data-hf=${k}]`), v = k => (g(k) ? g(k).value.trim() : ''); if (g('_del') && g('_del').checked) return ''; return !v('ma') ? 'Chưa nhập mã HS' : !v('ten') ? 'Chưa nhập họ tên bé' : (thieuNgay({ ngaySinh: v('ngaySinh'), nhapHoc: v('nhapHoc') }) || (!ma && hsByMa(v('ma')) ? 'Mã HS đã tồn tại' : '') || (ma && qtChot(ma) && (v('trangThai') !== h.trangThai || v('raTruong') !== (h.raTruong || '')) ? 'Bé đã chốt quyết toán. Mở lại phiếu ở trang "Nghỉ học & đặt cọc"; bé học lại sau khi nghỉ thì tạo hồ sơ mới' : '')); });
   if (!r) return;
   if (r._del) { if (await del(`${base()}/hs/${safe(ma)}`)) toast('Đã xóa hồ sơ'); return; }
   delete r._del;
@@ -834,13 +846,14 @@ function drawUD() {
   // chính sách hiện hành của bé ở từng gói, tính tại hôm nay (hoặc ngày nhập học nếu chưa đến)
   const C0 = HP.ctx(cf, S.coSo), nay = Math.max(HP.toN(todayS()), HP.toN(h.nhapHoc)), hienHanh = [3, 6, 12].map(k => { const L = HP.chinhSach(C0, h.csMa, k, nay); return `đóng ${k} tháng <b>${L.length ? pct(Math.max(...L.map(r => num(r.pct)))) : 'chưa có'}</b>`; }).join(' · ');
   const oU = (nhan, o, x = '') => `<label class="f"><span>${nhan}</span>${o}${x}</label>`;
-  el.innerHTML = `<div class="card dau-be"><div class="bar" style="margin:0"><div style="flex:1"><h2 style="margin:0">${esc(h.ten)}</h2><span class="muted">${esc(h.ma)} · ${esc(h.lop || 'chưa có lớp')} · nhập học ${fd(h.nhapHoc) || '<span class="warn">thiếu</span>'} · ${h.ngaySinh ? 'ra trường ' + fd(HP.raTruong(h)) : '<span class="warn">thiếu ngày sinh</span>'}</span></div><button class="pri" id="saveUD">Lưu</button></div>
+  el.innerHTML = `<div class="card dau-be"><div class="bar" style="margin:0"><div style="flex:1"><h2 style="margin:0">${esc(h.ten)}</h2><span class="muted">${esc(h.ma)} · ${esc(h.lop || 'chưa có lớp')} · nhập học ${fd(h.nhapHoc) || '<span class="warn">thiếu</span>'} · ${HP.ngayNghi(h) ? `<b class="warn">nghỉ dự kiến ${fd(HP.ngayNghi(h))}</b>` : h.ngaySinh ? 'ra trường ' + fd(HP.raTruong(h)) : '<span class="warn">thiếu ngày sinh</span>'}</span></div><button id="udQT">Quyết toán nghỉ học / ra trường</button><button class="pri" id="saveUD">Lưu</button></div>
   ${h.canKiemTra ? `<p class="note warn">Cần kiểm tra: ${esc(h.canKiemTra)}</p>` : ''}</div>
   ${khu(1, 'Học phí', '', `<div class="grid">
     ${fld('hpGoc', 'HP gốc/tháng (cố định đến khi ra trường)', 'money')}
     ${fld('ky', 'Gói đóng phụ huynh đăng ký cố định', 'sel', optList([['0', 'Chưa đăng ký'], ['1', '1 tháng (ngoại lệ)'], ['3', '3 tháng'], ['6', '6 tháng'], ['12', '12 tháng'], ['khac', coKyRieng(h) ? `${soRieng(h)} tháng, đến ${fd(h.dongDen)}` : 'Kỳ khác: đóng đến ngày…']], coKyRieng(h) ? 'khac' : num(h.ky), false))}
     ${fld('hpCoDinh', 'HP/tháng cố định (bỏ qua ưu đãi)', 'money', '', 'không dùng')}
     ${fld('dgNgay', 'HP theo ngày tháng đầu (nếu khác)', 'money', '', money((cf.coSo[S.coSo] || {}).dgNgay))}
+    ${fld('nghiDuKien', 'Ngày nghỉ dự kiến (thu đến ngày này)', 'date')}
   </div>${coKyRieng(h) ? `<p class="note">Kỳ đóng khác: đóng 1 lần <b>${soRieng(h)} tháng</b>, từ <b>${fd(h.dongTu)}</b> đến <b>${fd(h.dongDen)}</b>, xét ưu đãi như gói ${num(h.dongGoi) || HP.goiTheoThang(soRieng(h))} tháng. Ngoài khoảng này: ${num(h.ky) ? 'gói ' + num(h.ky) + ' tháng' : 'chưa đăng ký gói'}. <button class="link" id="krDoi">Đổi</button></p>` : ''}<h3>Phát triển trường và học liệu</h3><div class="grid">
     ${fld('kyPTT', 'Cách đóng', 'sel', optList([['', num(h.ky) === 1 ? 'Theo tháng' : 'Cả năm (tháng 7)'], ['12', 'Luôn cả năm'], ['6', '6 tháng 1 lần'], ['3', 'Theo quý'], ['1', 'Theo tháng']], h.kyPTT, false))}
     ${fld('pttThang', 'Phí phát triển trường/tháng riêng của bé', 'money', '', 'theo cài đặt')}
@@ -881,17 +894,23 @@ function drawUD() {
   ${(h.qdKhac || []).map((q, i) => { const o = (f, l, t = '') => `<label class="f"><span>${l}</span><input ${t ? 'type="date"' : ''} data-q="${i}" data-f="${f}" value="${esc(q[f])}"></label>`; return `<div class="muc-ud"><div class="hang"><label class="f rong"><span>Nội dung</span><input data-q="${i}" data-f="noiDung" value="${esc(q.noiDung)}"></label>${o('muc', 'Số tiền / mức')}${o('tu', 'Từ ngày', 1)}${o('den', 'Đến ngày', 1)}<button class="link" data-delq="${i}" aria-label="Xóa quyết định">✕ Xóa</button></div><div class="hang phu">${o('lyDo', 'Lý do')}${o('qd', 'Số QĐ')}${o('ngayKy', 'Ngày ký', 1)}${o('duyet', 'Người duyệt')}</div></div>`; }).join('') || '<p class="muted">Chưa có.</p>'}
   <div class="bar"><button id="addQD">+ Thêm quyết định</button></div>
   ${h.ghiChuCu ? `<p class="note">Ghi chú ưu đãi ở file cũ: ${esc(h.ghiChuCu)}</p>` : ''}`)}
-  ${khu(6, 'Thời gian hiệu lực', '', '<div id="tl"></div>')}
-  ${khu(7, 'Lộ trình học phí từng tháng', '', `<div class="bar"><span>Nếu đóng</span><select id="rmK" style="width:auto">${optList(KY.map(k => [k, k + ' tháng']), S.rmK || (coKyRieng(h) ? num(h.dongGoi) || HP.goiTheoThang(soRieng(h)) : h.ky) || 3, false)}</select><span class="note">Tháng nào ưu đãi thay đổi thì tách dòng.</span></div><div id="rm"></div>`)}`;
+  ${khu(6, 'Đặt cọc', 'Tiền giữ hộ phụ huynh, không phải doanh thu. Khi bé nghỉ, trang Nghỉ học & đặt cọc tự xét hoàn hay mất.', (() => { const c = cocCua(h); return `<div class="grid">
+    <label class="f"><span>Tiền cọc đã thu (0 = miễn cọc)</span><input class="n" id="cTien" inputmode="numeric" value="${c.co ? money(c.tien) : ''}" placeholder="chưa nhập, gợi ý ${money(goiYCoc())}"></label>
+    ${fld('cocTT', 'Trạng thái', 'sel', optList(COC_TT, c.tt, false))}${fld('cocNgayXL', 'Ngày xử lý', 'date')}<label class="f"><span>Ghi chú</span><input data-k="cocGhiChu" value="${esc(h.cocGhiChu)}"></label></div>
+    <p class="note">Ngày nộp cọc là ô "Ngày đặt cọc" ở khu 3${h.ngayCoc ? ` (${fd(h.ngayCoc)})` : ', chưa nhập'}.${c.phat ? ` Đã trừ phạt vào cọc <b>${money(c.phat)}đ</b>: ${c.L.map(x => `${fd(x.ngay)} ${money(x.tien)}đ ${esc(x.note)}`).join('; ')}. Còn giữ <b>${money(c.giu)}đ</b>.` : ''} <button class="link" id="cTru">Trừ tiền phạt vào cọc…</button></p>`; })())}
+  ${khu(7, 'Thời gian hiệu lực', '', '<div id="tl"></div>')}
+  ${khu(8, 'Lộ trình học phí từng tháng', '', `<div class="bar"><span>Nếu đóng</span><select id="rmK" style="width:auto">${optList(KY.map(k => [k, k + ' tháng']), S.rmK || (coKyRieng(h) ? num(h.dongGoi) || HP.goiTheoThang(soRieng(h)) : h.ky) || 3, false)}</select><span class="note">Tháng nào ưu đãi thay đổi thì tách dòng.</span></div><div id="rm"></div>`)}`;
   $$('#udet [data-nh]').forEach(e => e.onchange = () => { const x = h.phiNH[+e.dataset.nh]; x[e.dataset.f] = Math.max(0, num(e.value)); x.giam = Math.min(num(x.giam), num(x.gia)); drawUD(); });
   // bắt đầu từ ngày đầu tiên chưa tính học phí ở các kỳ đã tạo; muốn áp dụng cho kỳ đang mở thì chọn ở trang Biểu phí
   const kyKhac = async () => { const r = await chonKyRieng(h, coKyRieng(h) ? HP.toN(h.dongTu) : Math.max(HP.toN(h.nhapHoc), num(calc().paidNow[h.ma]) + 1, HP.toN(soDuNgay()) + 1)); if (r) Object.assign(h, r); drawUD(); };
   if ($('#krDoi')) $('#krDoi').onclick = kyKhac;
+  $('#udQT').onclick = () => moQT(h.ma); $('#cTru').onclick = () => truCoc(h, () => drawUD());
+  $('#cTien').onchange = e => { const v = e.target.value.trim(); h.tienCoc = v === '' ? '' : Math.max(0, num(v)); h.cocTT = v !== '' && !h.tienCoc ? 'Miễn cọc' : h.cocTT === 'Miễn cọc' ? 'Đang giữ' : h.cocTT || ''; drawUD(); };
   $$('#udet [data-k]').forEach(e => e.addEventListener('change', () => {
-    if (e.dataset.k === 'ky') { if (e.value === 'khac') return kyKhac(); if (coKyRieng(h)) Object.assign(h, BO_KY_RIENG); }
+    if (e.dataset.k === 'ky') { if (e.value === 'khac') return kyKhac(); if (coKyRieng(h)) Object.assign(h, boKyRieng(h)); }
     const k = e.dataset.k, t = e.dataset.t; let v = e.value;
     if (t === 'money') { v = num(v); e.value = v ? money(v) : ''; } else if (t === 'pct') v = v === '' ? 0 : num(v) / 100; else if (t === 'int' || k === 'ky') v = v === '' ? 0 : num(v);
-    h[k] = v; if (['ky', 'ctMa', 'ngayCoc'].includes(k)) return drawUD(); preview();
+    h[k] = v; if (['ky', 'ctMa', 'ngayCoc', 'nghiDuKien'].includes(k)) return drawUD(); preview();
   }));
   $('#ctNL').onchange = e => { h.ctNgoaiLe = e.target.checked; drawUD(); };
   $$('#udet [data-nhom]').forEach(e => e.onchange = () => { h.ctNhom = $$('#udet [data-nhom]').filter(x => x.checked).map(x => x.dataset.nhom); preview(); });
@@ -961,11 +980,11 @@ function bindKhoa(id, ten, canhBao, xuat) {
 /* ============================================================ SỔ TIỀN ĂN */
 const chuLech = (l, hoc) => l > 0 ? `Sai: thừa ${soT(l)} ngày so với ${hoc} ngày học` : `Sai: thiếu ${soT(-l)} ngày so với ${hoc} ngày học`;
 const taCua = ma => Object.values(S.tienan).find(x => x.ma === ma) || { ma, months: {} };
-const beTienAn = (C, m, key) => allHS().filter(h => h.trangThai === 'Đang học' ? HP.schoolDays(C, h, m) > 0 || h.blTu || (taCua(h.ma).months || {})[key] : (taCua(h.ma).months || {})[key] || ((h.trangThai === 'Nghỉ học' ? h.raTruong : h.trangThai === 'Bảo lưu' && h.blTu) && HP.schoolDays(C, h, m) > 0));
+const beTienAn = (C, m, key) => allHS().filter(h => h.trangThai === 'Đang học' ? HP.schoolDays(C, h, m) > 0 || h.blTu || (taCua(h.ma).months || {})[key] : (taCua(h.ma).months || {})[key] || ((['Nghỉ học', 'Ra trường'].includes(h.trangThai) ? h.raTruong : h.trangThai === 'Bảo lưu' && h.blTu) && HP.schoolDays(C, h, m) > 0));
 // 1 dòng sổ tiền ăn: nd = số ngày T2–T6 bé có trong danh sách (kể cả lễ)
 function dongAn(C, h, m, t) {
   const nd = HP.schoolDays(C, h, m), coAn = t.an !== undefined && t.an !== null && t.an !== '', trong = !coAn && !num(t.cp) && !num(t.kp);
-  const du = HP.netdays(Math.max(m, HP.toN(h.nhapHoc)), HP.eom(m)), doDang = nd > 0 && nd < du && (h.blTu || h.trangThai === 'Nghỉ học');   // bảo lưu / nghỉ học giữa tháng
+  const du = HP.netdays(Math.max(m, HP.toN(h.nhapHoc)), HP.eom(m)), doDang = nd > 0 && nd < du && (h.blTu || h.trangThai === 'Nghỉ học' || h.trangThai === 'Ra trường');   // bảo lưu / nghỉ học giữa tháng
   const an = coAn ? num(t.an) : Math.max(0, nd - num(t.cp) - num(t.kp)), lech = HP.soNgayLech(nd, t);
   return { nd, coAn, doDang, an, lech, kt: lech ? `<span class="warn"><b>${chuLech(lech, nd)}</b></span>` : trong ? '' : '<span class="ok">Khớp</span>', hoan: (doDang || (coAn && h.trangThai !== 'Đang học') ? du - an - num(t.kp) : num(t.cp)) * C.tienAn };
 }
@@ -1092,7 +1111,7 @@ function noticeLines(C, K, h, b) {
   b.hpLines.forEach(l => {
     if (l.day) I.push([`Học phí từ ${fd(l.tu)} đến ${fd(l.den)} (tính theo ngày học)`, 'Ngày', l.qty, l.price, l.amount]);
     else { const gi = mLines.indexOf(l) + 1;
-      I.push([`Học phí${b.kyRieng ? ` đóng ${b.O} tháng` : k >= 6 ? ` gói ${k} tháng` : ''}${!b.kyRieng && k >= 6 && b.O !== k && gi === 1 ? ` (thu ${b.O} tháng)` : ''} từ ${fd(l.tu)} đến ${fd(l.den)}`, 'Tháng', l.qty, l.price, l.amount]); }
+      I.push([`Học phí${b.kyRieng ? ` đóng ${b.O} tháng` : b.catNghi ? '' : k >= 6 ? ` gói ${k} tháng` : ''}${!b.kyRieng && !b.catNghi && k >= 6 && b.O !== k && gi === 1 ? ` (thu ${b.O} tháng)` : ''} từ ${fd(l.tu)} đến ${fd(l.den)}`, 'Tháng', l.qty, l.price, l.amount]); }
   });
   I.push([`Phí dịch vụ bán trú từ ${fd(b.btTu)} đến ${fd(b.btDen)}`, 'Ngày', b.btDays, C.tienAn, b.banTru]);
   I.push(['Phí xe buýt', 'Tháng', b.busThang, num(h.xeBus), b.bus]);
@@ -1107,7 +1126,8 @@ function noticeLines(C, K, h, b) {
   II.push(['CLB thứ 7', '', '', '', b.clb]);
   II.push([`Phí khác${b.khacND ? ' (' + b.khacND + ')' : ''}`, '', '', '', b.khac]);
   const kt = `tháng ${fm(b.kt1)}${fm(b.kt1) === fm(b.kt2) ? '' : ' - ' + fm(b.kt2)}`, qt = `tháng ${fm(b.qt1)} - ${fm(b.qt2)}`;
-  B.push([`Phí bán trú hoàn ngày nghỉ có phép, nghỉ lễ (${kt})`, 'Ngày', b.cpDays, C.tienAn, b.cpDays * C.tienAn]);
+  B.push([`Phí bán trú hoàn ngày nghỉ có phép, nghỉ lễ (${kt})`, 'Ngày', b.cpDays - b.cpMuon, C.tienAn, (b.cpDays - b.cpMuon) * C.tienAn]);
+  if (b.cpMuon) B.push([`Phí bán trú ${b.cpMuon < 0 ? 'điều chỉnh' : 'hoàn bổ sung'} ngày nghỉ của tháng ${b.thangMuon.map(m => fm(m + '-01')).join(', ')} (chưa tính ở biểu phí trước)`, 'Ngày', b.cpMuon, C.tienAn, b.cpMuon * C.tienAn]);
   B.push([`Phí bán trú ${b.dcDays < 0 ? 'thu thêm' : 'hoàn'} theo số ngày ăn thực tế (${kt})`, 'Ngày', b.dcDays, C.tienAn, b.dcDays * C.tienAn]);
   if (b.busDC < 0) B.push([`Phí xe buýt hoàn theo quyết định của trường (${qt})`, 'Tháng', -b.busDCThang, b.busDCGia, -b.busDC]);
   B.push([`Hoàn khác${b.hoanND ? ' (' + b.hoanND + ')' : ''}`, '', '', '', b.hoanKhac]);
@@ -1120,7 +1140,7 @@ function misaLines(C, K, h, b) {
   const L = [];
   const add = (i, ten, qty, price) => { const amount = Math.round(qty * price); if (!amount) return; const d = md(i); L.push({ i, ma: d.ma || '', ten: `${d.hd || ''} ${ten} của bé ${h.ten}`.replace(/\s+/g, ' ').trim(), dvt: d.dvt || '', qty, price, amount }); };
   for (const l of b.hpLines) add(l.day ? 1 : 2, `từ ${fd(l.tu)}-${fd(l.den)}`, l.qty, l.price);
-  add(4, K.ten, b.btDays - b.cpDays - b.dcDays, C.tienAn);
+  add(4, `${K.ten} từ ${fd(b.btTu)} đến ${fd(b.btDen)}`, b.btDays - b.cpDays - b.dcDays, C.tienAn);
   const gop = b.bus && b.busDC && b.busDCGia === num(h.xeBus);   // cùng đơn giá thì gộp 1 dòng, tránh dòng âm
   if (b.bus) add(5, K.ten, b.busThang + (gop ? b.busDCThang : 0), num(h.xeBus));
   if (b.busDC && !gop) add(5, 'điều chỉnh kỳ trước', b.busDCThang, b.busDCGia);
@@ -1181,6 +1201,10 @@ function nhacXe() {
   const huy = allHS().filter(h => num(h.xeBus) && h.busDen && !h.busHoan && HP.toN(h.busDen) < nay && HP.toN(h.busDen) >= nay - 92);
   if (n >= 3 || (!n && !huy.length)) return '';
   return `<div class="card" style="border-color:var(--amber)"><b>Xe buýt: còn ${n} bé đăng ký, dưới mức 3 bé để chạy tuyến</b><br><span class="muted">Trường chọn: chịu lỗ giữ tuyến, hoặc đóng tuyến (nhập "Đi xe đến ngày" cho các bé còn lại và chọn "Trường duyệt hoàn" nếu hoàn tiền).${huy.length ? ' Vừa ngừng đi: ' + esc(huy.map(h => h.ten).join(', ')) + '.' : ''}</span></div>`;
+}
+function nhacNghi() {
+  const nay = todayS(), L = canQT().filter(h => h.trangThai === 'Đang học'), D = Object.values(S.quyettoan).filter(p => p.trangThai !== 'chot' && p.ngayCuoi && p.ngayCuoi <= nay && hsByMa(p.ma)); if (!L.length && !D.length) return '';
+  return `<div class="card" style="border-color:var(--amber)"><b>Quyết toán nghỉ học: ${L.length + D.length} bé cần xử lý</b><br><span class="muted">${esc([...L.map(h => `${h.ten} nghỉ ${fd(h.nghiDuKien)}`), ...D.map(p => `${studentName(p.ma)} có phiếu chưa chốt`)].slice(0, 8).join(', '))}. <a href="#quyet-toan">Mở trang quyết toán</a></span></div>`;
 }
 function nhacThang() {
   const nay = HP.toN(todayS());
@@ -1277,7 +1301,7 @@ VIEWS['ky-thu'] = app => {
     ...rows.map(({ h, v: b, l }) => [h.ma, h.ten, h.lop, b.chuaChon ? 'chưa chọn' : b.ky || h.ky, fd(b.paidTo), fd(b.hpTu), fd(b.hpDen), b.soThang, b.hp, b.btDays, b.banTru, b.ptt, b.hl, b.busThang ?? '', b.bus, num(b.busDC), b.dongPhuc, b.trongMuon, b.nopMuon, b.khac, num(b.clb), num(b.phiNH), b.tongThu, b.cpDays, num(b.dcDays), b.tongHoan, b.phaiNop, l ? l.noTruoc : 0, l ? l.tong : 0, l ? l.daNop : 0, l ? l.conLai : 0, b.ud, (b.warn || []).join('; ')])]]]));
 };
 async function chotKy(K, rows) {
-  const list = rows.filter(r => r.v.soThang || Math.abs(num(r.v.phaiNop)) >= 1 || (r.l && Math.abs(r.l.noTruoc) >= 1));
+  const list = rows.filter(r => !r.v.frozen).filter(r => r.v.soThang || Math.abs(num(r.v.phaiNop)) >= 1 || (r.l && Math.abs(r.l.noTruoc) >= 1));
   const ok = await ask('Chốt ' + K.ten, `<p>Lưu cố định biểu phí của ${list.length} bé: học phí đóng đến ngày nào, số phải nộp, nợ hoặc tiền thừa kỳ trước. Sau khi chốt, sửa hồ sơ hay ưu đãi không làm đổi số của kỳ này; kỳ sau tự tính tiếp từ ngày đã đóng.</p><p>Thu tiền vẫn nhập bình thường sau khi chốt. Cần sửa thì bấm "Mở lại kỳ".</p>${list.some(r => r.v.chuaChon) ? `<p class="warn"><b>${list.filter(r => r.v.chuaChon).length} bé chưa chọn gói đóng</b>, chốt bây giờ thì tính theo gói 3 tháng: ${esc(list.filter(r => r.v.chuaChon).slice(0, 10).map(r => r.h.ten).join(', '))}…</p>` : ''}`, 'Chốt kỳ');
   if (!ok) return;
   S.busy = true; const n = await luuBieuPhi(K, list);
@@ -1301,11 +1325,12 @@ async function luuBieuPhi(K, list) {
 }
 async function moLai(K) {
   // bé đã bảo lưu / nghỉ học sau khi chốt: tính lại sẽ ra 0đ và mất khoản phải nộp cũ
-  const mat = Object.values(S.kyhs).filter(x => x.kyId === K._id && num(x.tongThu) && (hsByMa(x.ma) || {}).trangThai !== 'Đang học');
+  const mat = Object.values(S.kyhs).filter(x => x.kyId === K._id && num(x.tongThu) && !qtChot(x.ma) && (hsByMa(x.ma) || {}).trangThai !== 'Đang học');
   if (!(await ask('Mở lại ' + K.ten, `<p>Mở lại kỳ để sửa. Số liệu sẽ tính lại theo dữ liệu hiện tại (hồ sơ, ưu đãi, tiền ăn, phát sinh). Biểu phí đã gửi có thể khác số mới.</p>${mat.length ? `<p class="warn"><b>${mat.length} bé hiện không còn "Đang học"</b> (${mat.slice(0, 10).map(x => esc(x.ten)).join(', ')}${mat.length > 10 ? '…' : ''}). Mở lại thì khoản phải nộp kỳ này của các bé đó về 0. Hãy tạm đổi trạng thái về "Đang học" trước khi chốt lại.</p>` : ''}<p>Chỉ để thêm bé mới nhập học thì không cần mở lại, dùng "Chốt bổ sung".</p>`, 'Mở lại'))) return;
   const d = clone(K); delete d._id; d.trangThai = 'nhap'; delete d.ngayChot;
   if (!(await put(`${base()}/kythu/${K._id}`, d))) return;
-  S.busy = true; const ids = Object.keys(S.kyhs).filter(id => id.startsWith(K._id + '__')); let n = 0;
+  S.busy = true; const ids = Object.keys(S.kyhs).filter(id => id.startsWith(K._id + '__') && !qtChot(S.kyhs[id].ma));   // bé đã quyết toán giữ nguyên biểu phí
+  let n = 0;
   for (const id of ids) { if (await del(`${base()}/kyhs/${id}`)) n++; toast(`Đang mở lại ${n}/${ids.length}…`, 3000); }
   S.busy = false; toast(n < ids.length ? `Đã mở lại kỳ, còn ${ids.length - n} biểu phí cũ chưa xóa được` : 'Đã mở lại kỳ', 5000);
 }
@@ -1463,6 +1488,10 @@ const MBH = ['Hình thức bán hàng', 'Phương thức thanh toán', 'Kiêm ph
 function dvCua(l) { const L = S.cfg.misaDV || []; return L[l.i - 1] || (l.ma && L.find(x => x.ma === l.ma)) || L.filter(x => x.hd && String(l.ten).startsWith(x.hd)).sort((a, b) => b.hd.length - a.hd.length)[0] || {}; }
 // giá đã gồm thuế → [đơn giá trước thuế, tiền trước thuế, tiền thuế, chữ ở cột % thuế]
 function tachThue(co, sl, tien) { const r = co ? num(S.cfg.M_VAT) : 0; if (!r) return [sl ? tien / sl : tien, tien, 0, co ? 0 : S.cfg.M_ThueKhong]; const t = Math.round(tien / (1 + r / 100)); return [Math.round(t / (sl || 1) * 100) / 100, t, tien - t, r]; }
+const dongMV = (h, l, so, nl, noi, thieu) => { const cf = S.cfg, d = dvCua(l), [gia, truoc, thue, ts] = tachThue(d.thue === 'co', l.qty, l.amount); if (!d.tk) thieu.add(d.ten || l.ten);
+  return [cf.M_PTTT, cf.M_LapHD, cf.M_DaLap, nl, nl, so, cf.M_MauSo, cf.M_KyHieu, '', nl, h.maKH || '', h.tenKH || '', h.diaChi || '', '', h.tenKH || '', '', '', noi, '', l.ma, l.ten, 'Không', 'Không', cf.M_TKNo, d.tk || cf.M_TKDV || '', l.dvt, l.qty, gia, truoc, '', '', '', ts, '', thue, thue ? cf.M_TKThue : '', '']; };
+const dongBH = (h, it, so, nl, noi) => { const cf = S.cfg, r = new Array(MBH.length).fill(''), [gia, truoc, thue, ts] = tachThue(true, it.sl, it.sl * it.gia);
+  return Object.assign(r, { 0: 'Bán hàng hóa trong nước', 1: cf.M_PTTT, 2: 'Có', 3: cf.M_LapHD, 4: cf.M_DaLap, 5: nl, 6: nl, 7: so, 9: cf.M_MauSo, 10: cf.M_KyHieu, 12: nl, 13: h.maKH || '', 14: h.tenKH || '', 15: h.diaChi || '', 18: h.tenKH || '', 21: `Bán đồng phục ${noi} cho bé ${h.ten}`, 22: `Xuất kho đồng phục cho bé ${h.ten}`, 23: it.hh, 24: it.ten, 25: 'Không', 26: 'Không', 28: cf.M_TKNo, 29: cf.M_TKHH, 30: it.dvt, 31: it.sl, 32: gia, 33: truoc, 41: ts, 43: thue, 44: thue ? cf.M_TKThue : '', 46: cf.M_Kho, 47: cf.M_TKGV, 48: cf.M_TKKho }); };
 function misaRows(K) {
   const { hs, per } = calc(); const cf = S.cfg; const v = per[K._id] || {}; const nl = fd(K.ngayLap || K.dau);
   const dv = [MV], bh = [MBH]; let n = 0, m = 0; const miss = [], tkThieu = new Set();
@@ -1471,12 +1500,10 @@ function misaRows(K) {
     const L = (b.misa || []).filter(l => l.amount > 0);
     if (L.length && num(b.phaiNop) > 0) { n++; if (!h.maKH) miss.push(h.ten);
       const so = (cf.M_TienTo || 'HP') + String(num(cf.M_SoBD || 1) + n - 1).padStart(4, '0');
-      for (const l of L) { const d = dvCua(l), [gia, truoc, thue, ts] = tachThue(d.thue === 'co', l.qty, l.amount); if (!d.tk) tkThieu.add(d.ten || l.ten); dv.push([cf.M_PTTT, cf.M_LapHD, cf.M_DaLap, nl, nl, so, cf.M_MauSo, cf.M_KyHieu, '', nl, h.maKH || '', h.tenKH || '', h.diaChi || '', '', h.tenKH || '', '', '', `Thu tiền ${K.ten} của bé ${h.ten}`, '', l.ma, l.ten, 'Không', 'Không', cf.M_TKNo, d.tk || cf.M_TKDV || '', l.dvt, l.qty, gia, truoc, '', '', '', ts, '', thue, thue ? cf.M_TKThue : '', '']); } }
+      for (const l of L) dv.push(dongMV(h, l, so, nl, `Thu tiền ${K.ten} của bé ${h.ten}`, tkThieu)); }
     if ((b.dp || []).length) { m++;
       const so = (cf.M_TienToBH || 'DP') + String(num(cf.M_SoBD || 1) + m - 1).padStart(4, '0');
-      for (const it of b.dp) { const r = new Array(MBH.length).fill(''), [gia, truoc, thue, ts] = tachThue(true, it.sl, it.sl * it.gia);
-        Object.assign(r, { 0: 'Bán hàng hóa trong nước', 1: cf.M_PTTT, 2: 'Có', 3: cf.M_LapHD, 4: cf.M_DaLap, 5: nl, 6: nl, 7: so, 9: cf.M_MauSo, 10: cf.M_KyHieu, 12: nl, 13: h.maKH || '', 14: h.tenKH || '', 15: h.diaChi || '', 18: h.tenKH || '', 21: `Bán đồng phục ${K.ten} cho bé ${h.ten}`, 22: `Xuất kho đồng phục cho bé ${h.ten}`, 23: it.hh, 24: it.ten, 25: 'Không', 26: 'Không', 28: cf.M_TKNo, 29: cf.M_TKHH, 30: it.dvt, 31: it.sl, 32: gia, 33: truoc, 41: ts, 43: thue, 44: thue ? cf.M_TKThue : '', 46: cf.M_Kho, 47: cf.M_TKGV, 48: cf.M_TKKho });
-        bh.push(r); } }
+      for (const it of b.dp) bh.push(dongBH(h, it, so, nl, K.ten)); }
   }
   return { dv, bh, n, m, miss, tkThieu: [...tkThieu] };
 }
@@ -1511,14 +1538,14 @@ VIEWS['misa'] = app => {
 };
 
 /* ============================================================ THU TIỀN */
-const kyName = id => id === 'DAU' ? 'Nợ đầu kỳ' : (kyById(id) || {}).ten || id || '';
+const kyName = id => id === 'DAU' ? 'Nợ đầu kỳ' : id === 'QT' ? 'Quyết toán nghỉ học' : (kyById(id) || {}).ten || id || '';
 VIEWS['thu-tien'] = app => {
   const { sothu } = calc(); const K = curKy();
   const fk = S.f.stk ?? (K ? K._id : '');
   const nq = norm(S.q);
   const list = sothu.filter(x => (!fk || x.kyId === fk) && (!nq || norm(`${x.ma} ${studentName(x.ma)} ${x.note}`).includes(nq))).sort((a, b) => String(b.ngay).localeCompare(String(a.ngay)));
-  const dauOpt = [['DAU', `Trả nợ đầu kỳ (trước ${fd(HP.toN(soDuNgay()) + 1)})`]];
-  app.innerHTML = `${ph(`Thu tiền: ${money(list.reduce((s, x) => s + num(x.tien), 0))}đ`, 'Mỗi khoản thu ghi vào 1 kỳ thu. Tiền thừa tự chuyển sang kỳ sau, tiền thiếu thành công nợ.')}
+  const dauOpt = [['DAU', `Trả nợ đầu kỳ (trước ${fd(HP.toN(soDuNgay()) + 1)})`], ['QT', 'Quyết toán nghỉ học']];
+  app.innerHTML = `${ph(`Thu tiền: ${money(list.filter(x => x.hinhThuc !== TRU_COC).reduce((s, x) => s + num(x.tien), 0))}đ`, 'Mỗi khoản thu ghi vào 1 kỳ thu. Tiền thừa tự chuyển sang kỳ sau, tiền thiếu thành công nợ. Trả lại tiền cho phụ huynh thì nhập số âm.')}
   <div class="card"><h2>Thêm 1 khoản thu</h2><div class="grid">
     <label class="f"><span>Ngày</span><input type="date" id="sN" value="${todayS()}"></label>
     <label class="f"><span>Học sinh</span><select id="sM">${hsOptions('')}</select></label>
@@ -1537,6 +1564,7 @@ VIEWS['thu-tien'] = app => {
   $('#sAdd').onclick = async () => {
     const d = { ngay: $('#sN').value, ma: $('#sM').value, tien: num($('#sT').value), hinhThuc: $('#sH').value, kyId: kyChoBe($('#sK').value, $('#sM').value), note: $('#sG').value, tao: todayS() };
     if (!d.ma || !d.tien) return toast('Chọn học sinh và nhập số tiền');
+    if (d.kyId === 'QT' && !qtChot(d.ma)) return toast('Bé này chưa có phiếu quyết toán đã chốt', 5000);
     if (await put(`${base()}/sothu/T${Date.now()}`, d)) { toast('Đã thêm'); $('#sT').value = ''; $('#sG').value = ''; }
   };
   $('#sFk').onchange = e => { S.f.stk = e.target.value; render(true); };
@@ -1551,7 +1579,7 @@ VIEWS['cong-no'] = app => {
   const { hs, ledger } = calc(); const fk = S.f.cnk || 'all'; const K = fk !== 'all' ? kyById(fk) : null;
   let rows = hs.map(h => { const L = ledger[h.ma]; const r = K ? L.byKy[K._id] : null;
     return K ? { h, a: r ? r.noTruoc : 0, b: r ? r.phaiNop : 0, c: r ? r.tong : 0, d: r ? r.daNop : 0, e: r ? r.conLai : 0 }
-      : { h, a: L.soDu, b: L.rows.reduce((s, x) => s + x.phaiNop, 0), c: L.soDu + L.rows.reduce((s, x) => s + x.phaiNop, 0), d: L.payments.reduce((s, x) => s + num(x.tien), 0), e: L.bal }; });
+      : { h, a: L.soDu, b: L.qt + L.rows.reduce((s, x) => s + x.phaiNop, 0), c: L.soDu + L.qt + L.rows.reduce((s, x) => s + x.phaiNop, 0), d: L.payments.reduce((s, x) => s + num(x.tien), 0), e: L.bal }; });
   rows = rows.filter(r => filterHS([r.h], S.q, { lop: S.f.lop }).length);
   if (S.f.cn === 'no') rows = rows.filter(r => r.e >= 1000); else if (S.f.cn === 'thua') rows = rows.filter(r => r.e <= -1000); else if (!S.f.cn) rows = rows.filter(r => Math.abs(r.e) >= 1000 || Math.abs(r.c) >= 1000);
   rows.sort((x, y) => y.e - x.e);
@@ -1576,10 +1604,14 @@ function ledgerRows(ma) {
   const push = (ngay, nd, no, co) => { bal += no - co; out.push({ ngay, nd, no, co, bal }); };
   push(soDuNgay(), `Số dư khi bắt đầu dùng phần mềm${h.soDuNote ? ' (' + h.soDuNote + ')' : ''}${laHPTruoc(h) ? ` – học phí đóng trước ${money(-num(h.soDuDau))}đ theo dõi riêng bằng ngày đã đóng, không trừ khoản khác` : ''}`, L.soDu, 0);
   L.payments.filter(x => x.kyId === 'DAU').sort((a, b) => String(a.ngay).localeCompare(String(b.ngay))).forEach(x => push(x.ngay, `Nộp tiền – trả nợ đầu kỳ${x.note ? ': ' + x.note : ''}`, 0, num(x.tien)));
-  for (const r of L.rows) {
+  const qt = qtChot(ma), cuoiQT = qt ? L.rows.reduce((a, r, i) => calc().per[r.K._id][ma] ? i : a, -1) : -2;
+  const ghiQT = () => { push(qt.ngayChot, `Quyết toán ${qt.loai === 'ra' ? 'ra trường' : 'nghỉ học'} (học cuối ${fd(qt.ngayCuoi)})`, num(qt.kq.butToan), 0); L.payments.filter(x => x.kyId === 'QT').sort((a, b) => String(a.ngay).localeCompare(String(b.ngay))).forEach(x => push(x.ngay, `${num(x.tien) < 0 ? 'Trường trả phụ huynh' : 'Nộp tiền'} quyết toán (${x.hinhThuc || ''})${x.note ? ': ' + x.note : ''}`, 0, num(x.tien))); };
+  if (qt && cuoiQT < 0) ghiQT();
+  for (const [i, r] of L.rows.entries()) {
     const v = calc().per[r.K._id][ma];
     if (Math.abs(r.phaiNop) >= 1) push(r.K.ngayLap || r.K.dau, `Phải nộp ${r.K.ten}${v && v.soThang ? ` (HP ${fd(v.hpTu)} – ${fd(v.hpDen)})` : ''}${r.K.trangThai !== 'chot' ? ' – nháp' : ''}`, r.phaiNop, 0);
     L.payments.filter(x => x.kyId === r.K._id).sort((a, b) => String(a.ngay).localeCompare(String(b.ngay))).forEach(x => push(x.ngay, `Nộp tiền ${r.K.ten} (${x.hinhThuc || ''})${x.note ? ': ' + x.note : ''}`, 0, num(x.tien)));
+    if (i === cuoiQT) ghiQT();
   }
   return out;
 }
@@ -1599,6 +1631,7 @@ function tinhTrangHP(ma, nay) {
   }
   const n = HP.toN(nay), con = den >= n ? HP.monthsBetween(n, den) + (den === HP.eom(den) ? 0 : -1) : 0;
   const tt = h.trangThai !== 'Đang học' ? h.trangThai : !den ? 'Chưa đóng' : G && den >= G ? 'Đủ đến khi ra trường' : den < n ? 'Đã hết hạn' : den - n <= 31 ? 'Sắp hết hạn' : 'Còn hạn';
+  if (qtChot(ma)) conLai = 0;
   return { h, den, conLai, con: Math.max(0, con), dot, thieu, tt, no: L.bal };
 }
 async function showLedger(ma) {
@@ -1616,7 +1649,7 @@ async function showLedger(ma) {
 }
 
 /* ============================================================ THEO DÕI HỌC PHÍ */
-const KHOAN = [['hp', 'Học phí'], ['banTru', 'Bán trú'], ['ptt', 'Phát triển trường'], ['hl', 'Học liệu'], ['bus', 'Xe buýt'], ['dongPhuc', 'Đồng phục'], ['trongMuon', 'Trông muộn'], ['nopMuon', 'Nộp muộn'], ['clb', 'CLB thứ 7'], ['nhapHoc', 'Ghi danh, học trải nghiệm'], ['coc', 'Đặt cọc (giữ hộ)'], ['khac', 'Phí khác'], ['noCu', 'Nợ trước khi dùng phần mềm'], ['thua', 'Nộp trước / nộp thừa']];
+const KHOAN = [['hp', 'Học phí'], ['banTru', 'Bán trú'], ['ptt', 'Phát triển trường'], ['hl', 'Học liệu'], ['bus', 'Xe buýt'], ['dongPhuc', 'Đồng phục'], ['trongMuon', 'Trông muộn'], ['nopMuon', 'Nộp muộn'], ['clb', 'CLB thứ 7'], ['nhapHoc', 'Ghi danh, học trải nghiệm'], ['coc', 'Đặt cọc (giữ hộ)'], ['matCoc', 'Mất cọc'], ['khac', 'Phí khác'], ['noCu', 'Nợ trước khi dùng phần mềm'], ['thua', 'Nộp trước / nộp thừa']];
 // các khoản của 1 biểu phí sau khi trừ tiền hoàn: hoàn bán trú trừ vào bán trú trước, phần dư trừ sang khoản khác. Tổng luôn bằng số phải nộp
 function khoanCua(v) {
   const o = { hp: num(v.hp), banTru: num(v.banTru), ptt: num(v.ptt), hl: num(v.hl), bus: num(v.bus) + num(v.busDC), dongPhuc: num(v.dongPhuc), trongMuon: num(v.trongMuon), nopMuon: num(v.nopMuon), khac: num(v.khac), clb: num(v.clb), nhapHoc: 0, coc: 0 };
@@ -1628,21 +1661,42 @@ function khoanCua(v) {
 }
 /* Các dòng {ma, thang:'yyyy-mm', khoan, tien} trong khoảng ngày.
    kieu 'thu': tiền thực nhận theo ngày nộp, trừ lần lượt vào nợ cũ rồi từng kỳ, từng khoản. 'phai': số trên biểu phí theo tháng của kỳ. 'hoc': học phí chia về đúng tháng học. */
+// phiếu quyết toán đã chốt đổi thành các khoản như biểu phí (âm = trả lại phụ huynh); tổng = bút toán quyết toán
+function khoanQT(q) {
+  const o = {}, c = (k, t) => { o[k] = num(o[k]) + t; };
+  for (const x of q.dong) { const k = x.k[0];
+    if (k === 'E') continue;
+    if (k === 'A') c('hp', -x.tien); else if (k === 'B') c('banTru', -x.tien); else if (k === 'C') c('bus', -x.tien);
+    else if (k === 'G') { c('coc', -num(q.giuCoc)); c('matCoc', num(q.matCoc)); if (num(q.giuCoc) - num(q.matCoc) !== x.tien) c('khac', num(q.giuCoc) - num(q.matCoc) - x.tien); }
+    else if (x.k === 'D' && !x.sua) for (const p of x.ps || []) c(p.dp ? 'dongPhuc' : p.i === 12 ? 'nopMuon' : p.i === 20 ? 'clb' : p.i === 14 ? 'ptt' : p.i === 15 ? 'hl' : p.i === 13 ? 'khac' : 'trongMuon', p.sl * p.gia);
+    else c('khac', -x.tien); }
+  return o;
+}
 function dongDoanhThu(kieu, tu, den, ds) {
   const { per, ledger, kys } = calc(), out = [], them = (ma, ngay, khoan, tien) => { if (Math.abs(tien) >= 1 && ngay >= tu && ngay <= den) out.push({ ma, thang: ngay.slice(0, 7), khoan, tien }); };
   for (const h of ds) {
-    const L = ledger[h.ma];
+    const L = ledger[h.ma], qt = qtChot(h.ma), kQT = qt ? khoanQT(qt.kq) : {};
     if (kieu === 'thu') {
       const no = [], coSan = Math.max(0, -L.soDu); if (L.soDu > 0) no.push(['noCu', L.soDu]);
       for (const K of kys) { const v = per[K._id][h.ma]; if (v) { const k = khoanCua(v); let am = 0; for (const [x] of KHOAN) { const t = num(k[x]); if (t > 0) no.push([x, t]); else am += t; } if (am < 0) no.push(['thua', am]); } }
+      // quyết toán: khoản thu thêm (phạt, mất cọc) cấn trừ luôn vào khoản được hoàn trong ngày chốt; phần còn lại chờ chi trả hoặc nộp thêm
+      const traLai = []; if (qt) {
+        for (const [x] of KHOAN) if (num(kQT[x]) < 0) traLai.push([x, -num(kQT[x])]);
+        for (const [x] of KHOAN) { let t = num(kQT[x]); if (t <= 0) continue;
+          for (const y of x === 'matCoc' ? [...traLai].sort((a, b) => (b[0] === 'coc') - (a[0] === 'coc')) : traLai) { const b = Math.min(t, y[1]); if (b <= 0) continue; them(h.ma, qt.ngayChot, x, b); them(h.ma, qt.ngayChot, y[0], -b); y[1] -= b; t -= b; }
+          if (t >= 1) no.push([x, t]); }
+      }
       // khoản âm (được hoàn nhiều hơn phải nộp) và tiền thừa cũ trừ bớt vào nợ kế tiếp
       let co = coSan; const hang = []; for (const [x, t] of no) { if (t < 0) { co -= t; continue; } const b = Math.min(co, t); co -= b; if (t - b >= 1) hang.push([x, t - b]); }
-      for (const p of L.payments.slice().sort((a, b) => String(a.ngay).localeCompare(String(b.ngay)))) { let t = num(p.tien); if (t < 0) { them(h.ma, p.ngay || '', 'thua', t); continue; }
+      for (const p of L.payments.slice().sort((a, b) => String(a.ngay).localeCompare(String(b.ngay)))) { let t = num(p.tien); if (t < 0) { if (p.kyId === 'QT') for (const y of traLai) { const b = Math.min(-t, y[1]); them(h.ma, p.ngay || '', y[0], -b); y[1] -= b; t += b; } them(h.ma, p.ngay || '', 'thua', t); continue; }
+        if (p.hinhThuc === TRU_COC) them(h.ma, p.ngay || '', 'coc', -t);   // không phải tiền mới nhận: chuyển từ cọc sang khoản bị trừ
         while (t >= 1 && hang.length) { const b = Math.min(t, hang[0][1]); them(h.ma, p.ngay || '', hang[0][0], b); t -= b; hang[0][1] -= b; if (hang[0][1] < 1) hang.shift(); }
         if (t >= 1) them(h.ma, p.ngay || '', 'thua', t); }
     } else for (const K of kys) { const v = per[K._id][h.ma]; if (!v) continue;
       if (kieu === 'phai') { const k = khoanCua(v); for (const [x] of KHOAN) them(h.ma, K.dau, x, num(k[x])); }
       else (v.hpThang || Array.from({ length: num(v.soThang) }, (_, i) => [HP.toS(HP.som(HP.toN(v.hpTu), i)).slice(0, 7), num(v.hp) / v.soThang])).forEach(([m, t]) => them(h.ma, m + '-01', 'hp', t)); }
+    if (qt && kieu === 'phai') for (const [x] of KHOAN) them(h.ma, qt.ngayChot, x, num(kQT[x]));
+    if (qt && kieu === 'hoc') { const A = qt.kq.dong.find(x => x.k === 'A') || {}, L2 = A.hpHoan || []; if (A.goc) L2.forEach(([m, t]) => them(h.ma, m + '-01', 'hp', -t * A.tien / A.goc)); else them(h.ma, qt.ngayChot, 'hp', -num(A.tien)); }
   }
   return out;
 }
@@ -1807,6 +1861,7 @@ async function chuyenHS() {
   const cu = tinhNhapHoc(T, T.k), T1 = { ...T, ten: r.ten, lop: r.lop, sinh: r.ngaySinh, ngay: r.nhapHoc, coc: r.ngayCoc, hp: cu.goc }, R = tinhNhapHoc(T1, T.k), dm = ma => (S.cfg.dmUuDai || []).find(x => x.ma === ma) || {};
   const h = { ...r, trangThai: 'Đang học', hpGoc: R.goc, ...(T.k === 'khac' ? { ky: 0, dongTu: r.nhapHoc, dongDen: T.den, dongGoi: T.goi || '' } : { ky: T.k }), dgNgay: num(R.h.dgNgay), csMa: 'HIENHANH', ctMa: T.ct || '', ctNhom: clone(T.nhom || []), qdKhac: [], phieu: id,
     uuDai: (T.ud || []).filter(ma => dm(ma).ma && !dm(ma).khoan).map(ma => ({ ma, gd: '', ky: '', kt: '', pct: '', tien: '', tu: '', den: '', note: 'Chọn khi tư vấn nhập học', qd: '', ngayKy: '', duyet: '' })),
+    tienCoc: R.D.filter(x => x.khoan === 'phiCoc').reduce((s, x) => s + num(x.tien) - num(x.giam), 0),
     phiNH: R.D.filter(x => x.khoan).map(x => ({ khoan: x.khoan, ten: x.ten, dv: x.dv, gia: x.tien, giam: x.giam, ud: x.ud })) };
   if (R.hienHanh && R.hienHanh !== R.goc) h.canKiemTra = `Học phí theo phiếu ${money(R.goc)}đ, mức hiện hành của tuổi bé là ${money(R.hienHanh)}đ`;
   if (!(await put(`${base()}/hs/${safe(h.ma)}`, h))) return;
@@ -1924,6 +1979,194 @@ render();
   subscribe();
 })();
 
+
+/* ============================================================ NGHỈ HỌC & ĐẶT CỌC
+   Phiếu quyết toán: cs/{coSo}/quyettoan/{maHS} = {loai, ngayDon, ngayCuoi, ps, busHoan, sua, them, trangThai: nhap | chot, kq (lưu khi chốt), lichSu}. Cách tính: HP.quyetToan.
+   Tiền cọc nằm trong hồ sơ bé (tienCoc, cocTT, cocNgayXL, cocGhiChu); số phạt trừ vào cọc là các khoản thu hình thức TRU_COC nên công nợ tự giảm theo. */
+const COC_TT = ['Đang giữ', 'Đã hoàn', 'Hoàn một phần', 'Mất cọc', 'Chuyển nhượng', 'Miễn cọc'], LOAI_QT = [['nghi', 'Nghỉ học giữa chừng'], ['ra', 'Ra trường']];
+const goiYCoc = () => num(((S.cfg.coSo || {})[S.coSo] || {}).phiCoc);
+function cocCua(h) {
+  const nh = (h.phiNH || []).find(x => x.khoan === 'phiCoc'), co = h.tienCoc !== undefined && h.tienCoc !== null && h.tienCoc !== '', tien = co ? num(h.tienCoc) : nh ? num(nh.gia) - num(nh.giam) : 0, L = Object.values(S.sothu).filter(x => x.ma === h.ma && x.hinhThuc === TRU_COC), phat = L.reduce((s, x) => s + num(x.tien), 0);
+  return { co: co || !!nh, tien, phat, L, tt: h.cocTT || ((co || nh) && !tien ? 'Miễn cọc' : 'Đang giữ'), get giu() { return this.tt === 'Đang giữ' ? Math.max(0, this.tien - this.phat) : 0; } };
+}
+async function truCoc(h, xong) {
+  const c = cocCua(h); if (c.giu <= 0) return toast('Bé không còn tiền cọc để trừ');
+  const r = await ask('Trừ tiền phạt vào đặt cọc', `<p><b>${esc(h.ten)}</b> đang giữ cọc <b>${money(c.giu)}đ</b>. Dùng khi phụ huynh không nộp tiền phạt (nộp muộn, trông muộn) <b>đã có trong công nợ</b>: công nợ và tiền cọc cùng giảm đúng số này.</p><div class="grid"><label class="f"><span>Ngày</span><input type="date" id="tcN" value="${todayS()}"></label><label class="f"><span>Số tiền trừ</span><input class="n" id="tcT" inputmode="numeric"></label><label class="f"><span>Lý do</span><input id="tcL"></label></div>`, 'Trừ vào cọc',
+    b => ({ ngay: b.querySelector('#tcN').value, tien: num(b.querySelector('#tcT').value), note: b.querySelector('#tcL').value.trim() }), b => { const t = num(b.querySelector('#tcT').value); return !(t > 0) ? 'Nhập số tiền trừ' : t > c.giu ? 'Nhiều hơn số cọc đang giữ' : b.querySelector('#tcL').value.trim().length < 3 ? 'Ghi lý do trừ cọc' : ''; });
+  const K = curKy(); if (r && await put(`${base()}/sothu/C${Date.now()}`, { ...r, ma: h.ma, hinhThuc: TRU_COC, kyId: K ? kyChoBe(K._id, h.ma) : 'DAU', tao: todayS() })) { toast('Đã trừ vào tiền cọc'); if (xong) xong(); }
+}
+/* Gom số liệu của bé cho phiếu. Chỉ tính các kỳ bé đã có biểu phí: kỳ đã chốt, và kỳ nháp bắt đầu trước ngày học cuối (phải chốt kỳ đó rồi mới chốt được phiếu). */
+function tinhQT(h, p) {
+  const { per, kys } = calc(), C = HP.ctx(S.cfg, S.coSo), cuoi = HP.toN(p.ngayCuoi), chan = [], w = [], coc = cocCua(h);
+  const co = kys.map(K => ({ K, v: per[K._id][h.ma] })).filter(x => x.v), trong = co.filter(x => x.v.frozen || x.K.dau <= p.ngayCuoi), id = new Set(trong.map(x => x.K._id));
+  const thang = [], dau = HP.som(cuoi), hetCu = hpDenDau(h); let den = hetCu;
+  if (hetCu >= dau && (num(h.hpGoc) || num(h.hpCoDinh))) for (const m of HP.roadmap(C, { ...h, nghiDuKien: '', raTruong: '2099-12-31' }, dau, HP.monthsBetween(dau, hetCu) + (hetCu === HP.eom(hetCu) ? 1 : 0), num(h.ky) || 3)) thang.push([HP.toS(m.E).slice(0, 7), m.fee, num(h.ky) || 3]);
+  const bt = [], cpDaHoan = {}; let daDC = 0;
+  for (const { K, v } of trong) {
+    if (v.hpDen) den = Math.max(den, HP.toN(v.hpDen));
+    const goi = v.goi ?? (v.kyRieng ? HP.goiTheoThang(num(v.ky)) : num(v.ky)); (v.hpThang || []).forEach(([m, t]) => thang.push([m, t, goi]));
+    if (v.btKyTu && num(v.btDays)) bt.push({ tu: v.btTu || (v.btKyTu > h.nhapHoc ? v.btKyTu : h.nhapHoc), den: v.btDen || v.btKyDen, days: num(v.btDays), gia: num(v.banTru) / num(v.btDays) });
+    for (const k in v.cpThang || {}) cpDaHoan[k] = num(cpDaHoan[k]) + num(v.cpThang[k]);
+    if (v.ktDen > p.ngayCuoi) daDC += num(v.dcDays);
+  }
+  const Q = trong.filter(x => x.K.loai !== 'thang'), xe = Q.filter((x, i) => num(x.v.busThang) && (i === Q.length - 1 || x.K.cuoi >= p.ngayCuoi)).map(({ K, v }) => ({ dau: K.dau, cuoi: K.cuoi, thang: num(v.busThang), tien: num(v.bus) }));
+  const cho = x => x.ma === h.ma && kyById(x.kyId) && !id.has(x.kyId);   // phát sinh, đồng phục đã ghi vào kỳ mà bé sẽ không có biểu phí
+  const no = soDuMo(h) + trong.reduce((s, x) => s + num(x.v.phaiNop), 0) - Object.values(S.sothu).filter(x => x.ma === h.ma).reduce((s, x) => s + num(x.tien), 0);
+  const kq = HP.quyetToan(C, h, p, { thang: thang.sort((a, b) => a[0] < b[0] ? -1 : 1), bt, cpDaHoan, daDC, xe, no, coc, tienan: (calc().tienan || {})[h.ma] || {}, ps: Object.values(S.phatsinh).filter(cho), dp: Object.values(S.dongphuc).filter(cho) });
+  // việc phải xong mới được chốt
+  if (!cuoi) chan.push('Chưa nhập ngày học cuối cùng');
+  else {
+    if (cuoi < HP.toN(h.nhapHoc)) chan.push('Ngày học cuối trước ngày nhập học');
+    if (p.ngayCuoi > todayS()) chan.push(`Chưa đến ngày học cuối ${fd(cuoi)}: số liệu có thể còn thay đổi`);
+    const nhap = trong.filter(x => !x.v.frozen); if (nhap.length) chan.push(`${nhap.map(x => x.K.ten).join(', ')} chưa chốt${h.trangThai !== 'Đang học' ? '. Bé đang để "' + h.trangThai + '" nên kỳ này không thu gì: đổi về "Đang học" và nhập Ngày nghỉ dự kiến trước khi chốt kỳ' : ': chốt kỳ (hoặc chốt bổ sung) trước'}`);
+    if (den && den < cuoi) w.push(`Học phí mới tính đến ${fd(den)}, bé học đến ${fd(cuoi)}: kiểm tra xem còn kỳ nào chưa thu`);
+    if (!bt.some(b => HP.toN(b.den) >= dau && HP.toN(b.tu) <= cuoi)) w.push(`Không có biểu phí nào thu bán trú tháng ${fm(cuoi)}: dòng Bán trú có thể thiếu`);
+  }
+  if (!coc.co) chan.push('Chưa nhập tiền đặt cọc của bé (không có cọc thì nhập 0)');
+  if (laHPTruoc(h) && !hetCu) chan.push('Hồ sơ có học phí đóng trước nhưng chưa nhập "Đã đóng học phí đến ngày"');
+  if (kq.dong.some(x => x.sua && !['lyDo', 'qd', 'ngayKy', 'duyet'].every(k => String(x.sua[k] || '').trim()))) chan.push('Có dòng quyết định riêng thiếu lý do, số QĐ, ngày ký hoặc người duyệt');
+  kq.warn.unshift(...w); return Object.assign(kq, { chan });
+}
+const tienDau = t => `${t > 0 ? '+' : t < 0 ? '−' : ''}${money(Math.abs(t))}`;
+const chuKQ = kq => kq > 0 ? 'Trường trả phụ huynh' : kq < 0 ? 'Phụ huynh còn phải nộp' : 'Hai bên không còn nợ';
+const luuQT = (ma, patch) => { const d = Object.assign(clone(qtCua(ma) || {}), patch); delete d._id; return put(`${base()}/quyettoan/${safe(ma)}`, d); };
+const ghiLS = (p, viec, lyDo = '') => [...(p.lichSu || []), { viec, luc: `${todayS()} ${new Date().toTimeString().slice(0, 5)}`, nguoi: (window.PHIEN || {}).hoTen || '', lyDo }];
+async function moQT(ma) {   // mở phiếu của bé, chưa có thì tạo phiếu nháp
+  const h = hsByMa(ma); if (!h) return toast('Chọn học sinh');
+  if (!qtCua(ma)) { const g = HP.raMacDinh(h), cuoi = h.nghiDuKien || (h.trangThai !== 'Đang học' && h.raTruong) || '', ra = h.trangThai === 'Ra trường' || (g && HP.toN(cuoi || todayS()) >= g - 31);
+    if (!(await luuQT(ma, { ma, loai: ra ? 'ra' : 'nghi', ngayDon: '', ngayCuoi: cuoi || (ra ? HP.toS(HP.raTruong(h)) : ''), ps: {}, sua: {}, them: [], trangThai: 'nhap', tao: todayS() }))) return; }
+  S.qtMa = ma; S.tab.qt = 'phieu'; S.q = ''; if (route() === 'quyet-toan') render(true); else location.hash = 'quyet-toan';
+}
+async function suaDongQT(p, x, i) {   // x: dòng A–G; i: vị trí dòng tự do (i = -1: thêm mới)
+  const tuDo = i !== undefined, s = tuDo ? (p.them || [])[i] || {} : (p.sua || {})[x.k] || {}, o = (k, l, t = '') => `<label class="f"><span>${l} <b class="warn">*</b></span><input data-qs="${k}" ${t ? 'type="date"' : ''} value="${esc(s[k] || '')}"></label>`;
+  const doc = b => Object.fromEntries([...b.querySelectorAll('[data-qs]')].map(e => [e.dataset.qs, e.dataset.qs === 'tien' ? num(e.value) : e.value.trim()]));
+  const r = await ask(tuDo ? 'Dòng điều chỉnh theo quyết định' : `Sửa: ${x.ten}`, `${tuDo ? '' : `<p>Theo chính sách: <b>${tienDau(x.goc)}đ</b>. ${esc(x.cach)}</p>`}<div class="grid">${tuDo ? o('nd', 'Nội dung') : ''}<label class="f"><span>Số tiền: trường hoàn ghi số dương, thu thêm ghi số âm <b class="warn">*</b></span><input class="n" data-qs="tien" value="${s.tien !== undefined ? money(s.tien) : tuDo ? '' : money(x.goc)}"></label>${o('lyDo', 'Lý do')}${o('qd', 'Số quyết định')}${o('ngayKy', 'Ngày ký', 1)}${o('duyet', 'Người duyệt')}</div><p class="note">Khi chốt phiếu, dòng này tự ghi vào Sổ quyết định riêng của bé.</p>`, 'Lưu', doc,
+    b => { const v = doc(b), thieu = [['nd', 'nội dung'], ['lyDo', 'lý do'], ['qd', 'số quyết định'], ['ngayKy', 'ngày ký'], ['duyet', 'người duyệt']].filter(([k]) => k in v && !v[k]).map(y => y[1]); return thieu.length ? 'Còn thiếu: ' + thieu.join(', ') : b.querySelector('[data-qs=tien]').value.trim() === '' ? 'Chưa nhập số tiền' : tuDo && !v.tien ? 'Số tiền phải khác 0' : !tuDo && x.k === 'G' && (v.tien < 0 || v.tien > cocCua(hsByMa(p.ma)).giu) ? 'Tiền cọc hoàn phải từ 0 đến số cọc đang giữ' : ''; });
+  if (!r) return; if (tuDo) { const L = clone(p.them || []); if (i < 0) L.push(r); else L[i] = r; await luuQT(p.ma, { them: L }); } else await luuQT(p.ma, { sua: { ...(p.sua || {}), [x.k]: r } }); render(true);
+}
+async function chotQT(h, p, kq) {
+  if (kq.chan.length) return toast('Chưa chốt được: ' + kq.chan[0], 6000);
+  const tt = p.loai === 'ra' ? 'Ra trường' : 'Nghỉ học', G = kq.dong.find(x => x.k === 'G');
+  if (!(await ask('Chốt phiếu quyết toán', `<p><b>${esc(h.ten)}</b>: ${chuKQ(kq.kq).toLowerCase()} <b>${money(Math.abs(kq.kq))}đ</b>.</p><ul style="padding-left:20px"><li>Trạng thái chuyển thành <b>${tt}</b>, ngày học cuối ${fd(p.ngayCuoi)}; bé không vào các kỳ thu sau.</li><li>Ghi bút toán quyết toán vào công nợ.</li>${kq.giuCoc ? `<li>Tiền cọc: hoàn ${money(kq.hoanCoc)}đ, mất ${money(kq.matCoc)}đ.</li>` : ''}<li>Số liệu trên phiếu được khóa lại.</li></ul>${kq.warn.length ? `<p class="warn">Còn ${kq.warn.length} điểm cần xem: ${esc(kq.warn.join('. '))}</p>` : ''}`, 'Chốt phiếu'))) return;
+  const { chan, warn, ...so } = kq, qd = kq.dong.filter(x => x.sua).map(x => ({ noiDung: `Quyết toán: ${x.ten}`, muc: `${tienDau(x.tien)}đ${x.k[0] === 'H' ? '' : ` (chính sách ${tienDau(x.goc)}đ)`}`, tu: p.ngayCuoi, den: p.ngayCuoi, lyDo: x.sua.lyDo, qd: x.sua.qd, ngayKy: x.sua.ngayKy, duyet: x.sua.duyet, qt: true }));
+  const truoc = Object.fromEntries(['trangThai', 'raTruong', 'nghiDuKien', 'cocTT', 'cocNgayXL'].map(k => [k, h[k] || '']));
+  // ghi hồ sơ trước, khóa phiếu sau: phiếu đã khóa thì kế toán không tự gỡ được nếu bước sau lỗi
+  const ok = await patchHS(h.ma, { trangThai: tt, raTruong: p.ngayCuoi, nghiDuKien: '', qdKhac: [...(h.qdKhac || []).filter(q => !q.qt), ...qd], ...(kq.giuCoc ? { cocTT: !kq.matCoc ? 'Đã hoàn' : G.tien > 0 ? 'Hoàn một phần' : 'Mất cọc', cocNgayXL: todayS() } : {}) });
+  if (!ok) return;
+  if (!(await luuQT(h.ma, { trangThai: 'chot', ngayChot: todayS(), kq: so, truoc, lichSu: ghiLS(p, 'Chốt phiếu') }))) { await patchHS(h.ma, { ...truoc, qdKhac: h.qdKhac || [] }); return toast('Chưa chốt được phiếu, hồ sơ bé trở lại như cũ. Thử chốt lại', 7000); }
+  S.draft = null; toast('Đã chốt phiếu quyết toán'); render(true);
+}
+async function moLaiQT(h, p) {
+  const tra = Object.values(S.sothu).filter(x => x.ma === h.ma && x.kyId === 'QT');
+  const r = await ask('Mở lại phiếu quyết toán', `<p>Bé trở về trạng thái <b>${esc(p.truoc?.trangThai || 'Đang học')}</b>, bút toán quyết toán và các quyết định của phiếu được gỡ ra, số liệu tính lại theo dữ liệu hiện tại.</p>${tra.length ? `<p class="warn">Đã ghi ${tra.length} khoản chi trả hoặc nộp thêm cho phiếu này. Khoản đó vẫn giữ, xóa ở trang Thu tiền nếu ghi nhầm.</p>` : ''}<label class="f"><span>Lý do mở lại (bắt buộc)</span><textarea id="mlLy" rows="2"></textarea></label>`, 'Mở lại', b => b.querySelector('#mlLy').value.trim(), b => b.querySelector('#mlLy').value.trim().length < 5 ? 'Ghi rõ lý do mở lại' : '');
+  if (!r) return;
+  if (!(await luuQT(h.ma, { trangThai: 'nhap', kq: null, lichSu: ghiLS(p, 'Mở lại phiếu', r) }))) return;
+  await patchHS(h.ma, { ...(p.truoc || { trangThai: 'Đang học' }), qdKhac: (h.qdKhac || []).filter(q => !q.qt) }); S.draft = null; toast('Đã mở lại phiếu'); render(true);
+}
+async function traQT(h, con) {   // con > 0: trường còn phải trả phụ huynh
+  const r = await ask(con > 0 ? 'Ghi tiền đã trả phụ huynh' : 'Ghi tiền phụ huynh nộp', `<div class="grid"><label class="f"><span>Ngày</span><input type="date" id="qtN" value="${todayS()}"></label><label class="f"><span>Số tiền</span><input class="n" id="qtT" value="${money(Math.abs(con))}"></label><label class="f"><span>Hình thức</span><select id="qtH">${optList(['Chuyển khoản', 'Tiền mặt'], 'Chuyển khoản', false)}</select></label><label class="f"><span>Ghi chú</span><input id="qtG"></label></div>`, 'Ghi',
+    b => ({ ngay: b.querySelector('#qtN').value, tien: num(b.querySelector('#qtT').value) * (con > 0 ? -1 : 1), hinhThuc: b.querySelector('#qtH').value, note: b.querySelector('#qtG').value }), b => { const t = num(b.querySelector('#qtT').value); return t > 0 && t <= Math.abs(con) + 0.5 ? b.querySelector('#qtN').value ? '' : 'Chọn ngày' : `Số tiền từ 1 đến ${money(Math.abs(con))}`; });
+  if (r && await put(`${base()}/sothu/Q${Date.now()}`, { ...r, ma: h.ma, kyId: 'QT', tao: todayS() })) { toast('Đã ghi'); render(true); }
+}
+function phieuHTML(h, p, kq) {
+  const cs = (S.cfg.coSo || {})[S.coSo] || {}, L = kq.dong.filter(x => x.tien || x.sua || ['A', 'B', 'F', 'G'].includes(x.k)), d = HP.ymd(HP.toN(p.ngayChot || todayS()));
+  return `<div class="paper bp">${p.trangThai === 'chot' ? '' : '<div style="text-align:right;font-size:11px;font-weight:700;color:#b00020">BẢN NHÁP, CHƯA CHỐT</div>'}${dauGiay(`PHIẾU QUYẾT TOÁN ${p.loai === 'ra' ? 'RA TRƯỜNG' : 'NGHỈ HỌC'}`)}<div class="bp-phu"></div>
+  <div class="bp-tin"><div><div>Họ tên bé: <b class="bp-be">${esc(h.ten)}</b></div><div>Lớp: <b>${esc(h.lop)}</b></div><div>Phụ huynh: <b>${esc(h.tenKH)}</b></div></div><div><div>Ngày nhập học: <b>${fd(h.nhapHoc)}</b></div>${p.ngayDon ? `<div>Ngày nhận đơn: <b>${fd(p.ngayDon)}</b></div>` : ''}<div>Ngày học cuối cùng: <b>${fd(p.ngayCuoi)}</b></div></div></div>
+  <div class="bp-dv">Đơn vị: VNĐ</div><table class="bp-b"><tr class="hdr"><td>Khoản</td><td>Cách tính</td><td class="r">Trường hoàn</td><td class="r">Phụ huynh nộp</td></tr>
+  ${L.map(x => `<tr><td>${esc(x.ten)}</td><td>${esc(x.k[0] === 'H' ? '' : x.sua ? '' : x.cach)}${x.sua ? `Theo quyết định${x.sua.qd ? ` số ${esc(x.sua.qd)}` : ''}${x.sua.ngayKy ? ` ngày ${fd(x.sua.ngayKy)}` : ''}${x.sua.lyDo ? `: ${esc(x.sua.lyDo)}` : ''}` : ''}</td><td class="r">${x.tien > 0 ? money(x.tien) : ''}</td><td class="r">${x.tien < 0 ? money(-x.tien) : ''}</td></tr>`).join('')}
+  <tr class="sec"><td colspan="2">Cộng</td><td class="r">${money(kq.hoan)}</td><td class="r">${money(kq.thu)}</td></tr><tr class="tot"><td colspan="3">${(kq.kq > 0 ? 'NHÀ TRƯỜNG TRẢ PHỤ HUYNH' : kq.kq < 0 ? 'PHỤ HUYNH CÒN PHẢI NỘP' : 'HAI BÊN KHÔNG CÒN NỢ')}</td><td class="r">${money(Math.abs(kq.kq))}</td></tr></table>
+  ${kq.kq > 0 ? `<div class="bp-luuy">Tài khoản nhận tiền của phụ huynh: <b>${esc(p.tkNhan) || '……………………………………………………………………………………'}</b></div>` : kq.kq < 0 ? `<div class="bp-luuy">Phụ huynh chuyển khoản: <b>${esc(cs.tkTen)}</b>, số tài khoản <b>${esc(cs.tkSo)}</b>, ${esc(cs.tkNH)}. Nội dung: <b>${esc(noiDungCK(h.ten, 'nộp quyết toán', 'nộp QT', h))}</b></div>` : ''}
+  <p style="font-size:12.5px">Hai bên thống nhất số liệu trên. Sau khi thanh toán, phụ huynh và Nhà trường không còn khoản phải thu, phải trả nào với nhau.</p>
+  <div style="text-align:right;font-size:12.5px"><i>Hà Nội, ngày ${String(d[2]).padStart(2, '0')} tháng ${String(d[1]).padStart(2, '0')} năm ${d[0]}</i></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;font-size:13px;margin-top:8px;padding-bottom:90px"><div><b>Phụ huynh</b><br><i>(ký, ghi rõ họ tên)</i></div><div><b>Người lập phiếu</b><br><i>(ký, ghi rõ họ tên)</i></div><div><b>Đại diện Nhà trường</b><br><i>(ký, ghi rõ họ tên)</i></div></div></div>`;
+}
+// Dòng xuất hóa đơn của phiếu đã chốt: phí phát sinh thu thêm và tiền cọc bị mất. Tiền hoàn không xuất hóa đơn, kế toán điều chỉnh theo danh sách
+function misaQT(ds) {
+  const dv = [MV], bh = [MBH], thieu = new Set(), md = i => (S.cfg.misaDV || [])[i - 1] || {}; let n = 0, m = 0;
+  for (const { h, p } of ds) {
+    const D = p.kq.dong.find(x => x.k === 'D') || {}, ps = D.sua ? [{ i: 13, ten: 'Phí phát sinh', sl: 1, gia: -D.tien }] : D.ps || [], L = [...ps.filter(x => !x.dp), ...(num(p.kq.matCoc) ? [{ i: 21, ten: '', sl: 1, gia: p.kq.matCoc }] : [])].filter(x => x.sl * x.gia > 0), dp = ps.filter(x => x.dp), nl = fd(p.ngayChot);
+    if (L.length) { const so = 'QT' + String(++n).padStart(4, '0'); L.forEach(x => dv.push(dongMV(h, { i: x.i, ma: md(x.i).ma || '', ten: `${x.i === 13 ? x.ten : md(x.i).hd || x.ten} của bé ${h.ten}`, dvt: md(x.i).dvt || '', qty: x.sl, price: x.gia, amount: Math.round(x.sl * x.gia) }, so, nl, `Quyết toán ${p.loai === 'ra' ? 'ra trường' : 'nghỉ học'} của bé ${h.ten}`, thieu))); }
+    if (dp.length) { const so = 'QTDP' + String(++m).padStart(4, '0'); dp.forEach(x => bh.push(dongBH(h, { hh: x.dp.hh, ten: x.dp.ten, dvt: x.dp.dvt, sl: x.sl, gia: x.gia }, so, nl, 'quyết toán'))); }
+  }
+  return { dv, bh, thieu: [...thieu] };
+}
+const conTraQT = ma => -Math.round((calc().ledger[ma] || {}).bal || 0);   // > 0: trường còn phải trả
+VIEWS['quyet-toan'] = app => {
+  const tab = S.tab.qt || 'phieu', dau = `${ph('Nghỉ học & đặt cọc', 'Quyết toán khi bé nghỉ học hoặc ra trường, và theo dõi tiền đặt cọc nhà trường đang giữ hộ.')}<div class="tabs">${[['phieu', 'Phiếu quyết toán'], ['bc', 'Báo cáo quyết toán'], ['coc', 'Tiền đặt cọc']].map(([k, t]) => `<button data-qtab="${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  ({ phieu: trangPhieu, bc: trangBaoCao, coc: trangCoc })[tab](app, dau);
+  $$('[data-qtab]').forEach(b => b.onclick = () => { S.tab.qt = b.dataset.qtab; S.imp = null; render(true); });
+};
+const canQT = () => { const han = HP.toS(HP.toN(todayS()) + 30), cu = HP.toS(HP.toN(todayS()) - 180); return allHS().filter(h => !qtCua(h.ma) && (h.trangThai === 'Đang học' ? h.nghiDuKien && h.nghiDuKien <= han : ['Nghỉ học', 'Ra trường'].includes(h.trangThai) && (cocCua(h).giu > 0 || h.raTruong >= cu))); };
+function trangPhieu(app, dau) {
+  const L = Object.values(S.quyettoan).map(p => ({ p, h: hsByMa(p.ma) })).filter(x => x.h && filterHS([x.h], S.q).length).sort((a, b) => (a.p.trangThai === 'chot') - (b.p.trangThai === 'chot') || String(b.p.ngayCuoi).localeCompare(String(a.p.ngayCuoi))), can = canQT().filter(h => filterHS([h], S.q).length);
+  if (!S.qtMa || !qtCua(S.qtMa) || !hsByMa(S.qtMa)) S.qtMa = (L[0] || { p: {} }).p.ma || '';
+  const p = S.qtMa && qtCua(S.qtMa), h = p && hsByMa(S.qtMa), chot = p && p.trangThai === 'chot';
+  app.innerHTML = `${dau}<div class="split"><div><input id="qtQ" placeholder="Tìm bé…" value="${esc(S.q)}">
+    <div class="bar"><select id="qtM" style="flex:1;min-width:0" aria-label="Chọn học sinh">${hsOptions('')}</select><button class="pri" id="qtTao">Lập phiếu</button></div>
+    <div class="list">${can.map(x => `<a href="#quyet-toan" data-can="${esc(x.ma)}"><b>${esc(x.ten)}</b> <span class="badge y">cần quyết toán</span><br><small>${esc(x.ma)} · ${esc(x.lop || '')} · nghỉ ${fd(x.nghiDuKien || x.raTruong) || 'chưa có ngày'}</small></a>`).join('')}${L.map(({ p: q, h: x }) => `<a href="#quyet-toan" data-qm="${esc(x.ma)}" class="${x.ma === S.qtMa ? 'on' : ''}"><b>${esc(x.ten)}</b> <span class="badge ${q.trangThai === 'chot' ? 'g' : 'y'}">${q.trangThai === 'chot' ? 'đã chốt' : 'nháp'}</span><br><small>${esc(x.ma)} · ${q.loai === 'ra' ? 'ra trường' : 'nghỉ học'} ${fd(q.ngayCuoi)}</small></a>`).join('') || (can.length ? '' : '<p class="muted" style="padding:10px">Chưa có phiếu nào. Chọn bé ở trên rồi bấm "Lập phiếu".</p>')}</div>
+  </div><div id="qtCT">${p ? '' : empty('Chưa chọn phiếu', 'Chọn học sinh rồi bấm "Lập phiếu". Phần mềm tự tính từng khoản, bạn chỉ kiểm tra và sửa khi có quyết định riêng.')}</div></div>`;
+  $('#qtQ').onchange = e => { S.q = e.target.value; render(true); };
+  $('#qtTao').onclick = () => moQT($('#qtM').value);
+  $$('[data-can]').forEach(a => a.onclick = e => { e.preventDefault(); moQT(a.dataset.can); });
+  $$('[data-qm]').forEach(a => a.onclick = e => { e.preventDefault(); S.qtMa = a.dataset.qm; render(true); });
+  if (!p) return;
+  const kq = chot ? { ...p.kq, chan: [], warn: [] } : tinhQT(h, p), coc = cocCua(h), con = chot ? conTraQT(h.ma) : 0, coMo = !window.PHIEN || (window.PHIEN || {}).vaiTro === 'chu_truong', kh = chot ? 'disabled' : '';
+  const o = (k, l, t) => `<label class="f"><span>${l}</span><input data-qf="${k}" ${t === 'date' ? 'type="date"' : ''} value="${esc(p[k] || '')}" ${kh}></label>`, PS = PSF.filter(([k]) => /^(tm\d|nm|clb|khac|khacND)$/.test(k));
+  $('#qtCT').innerHTML = `<div class="card"><div class="bar" style="margin:0"><div style="flex:1"><h2 style="margin:0">${esc(h.ten)} <span class="badge ${chot ? 'g' : 'y'}">${chot ? 'Đã chốt ' + fd(p.ngayChot) : 'Nháp'}</span></h2><span class="muted">${esc(h.ma)} · ${esc(h.lop || '')} · nhập học ${fd(h.nhapHoc)} · ${h.trangThai}</span></div>
+    <button id="qtPdf">Tải phiếu PDF</button>${chot ? coMo ? '<button id="qtMo">Mở lại</button>' : '' : `<button class="danger" id="qtXoa">Xóa phiếu</button><button class="pri" id="qtChot" ${kq.chan.length ? 'disabled' : ''}>Chốt phiếu</button>`}</div><div id="bpProg" class="muted"></div>
+    <div class="grid" style="margin-top:12px"><label class="f"><span>Loại</span><select data-qf="loai" ${kh}>${optList(LOAI_QT, p.loai, false)}</select></label>${o('ngayDon', p.loai === 'ra' ? 'Ngày nhận đơn (không bắt buộc)' : 'Ngày nhận đơn xin nghỉ', 'date')}${o('ngayCuoi', 'Ngày học cuối cùng', 'date')}
+    ${chot ? '' : `<label class="f"><span>Tiền đặt cọc đã thu (0 = không có)</span><input class="n" id="qtCoc" value="${coc.co ? money(coc.tien) : ''}" placeholder="chưa nhập, gợi ý ${money(goiYCoc())}"></label>`}</div>
+    ${p.loai !== 'ra' && p.ngayDon && p.ngayCuoi ? `<p class="${kq.duBao ? 'ok' : 'warn'}"><b>${kq.duBao ? 'Báo trước đủ 30 ngày.' : 'Báo trước chưa đủ 30 ngày.'}</b></p>` : ''}
+    ${kq.chan.length ? `<p class="warn"><b>Cần làm trước khi chốt:</b></p><ul style="margin:0;padding-left:20px" class="warn">${kq.chan.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${kq.warn.length ? `<p><b>Kiểm tra lại:</b></p><ul style="margin:0;padding-left:20px">${kq.warn.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>
+  <div class="kpis"><div class="kpi green"><b>${money(kq.hoan)}</b><span>Trường hoàn</span></div><div class="kpi red"><b>${money(kq.thu)}</b><span>Thu thêm</span></div><div class="kpi blue"><b>${money(Math.abs(kq.kq))}</b><span>${chuKQ(kq.kq)}</span></div>${chot ? `<div class="kpi"><b>${money(Math.abs(con))}</b><span>${con > 0 ? 'Còn phải trả phụ huynh' : con < 0 ? 'Phụ huynh còn nợ' : 'Đã thanh toán xong'}</span></div>` : ''}</div>
+  ${chot && con ? `<div class="bar"><button class="pri" id="qtTra">${con > 0 ? 'Ghi tiền đã trả phụ huynh' : 'Ghi tiền phụ huynh nộp'}</button></div>` : ''}
+  <div class="tbl"><table><thead><tr><th>Khoản</th><th>Cách tính</th><th class="r">Theo chính sách</th><th class="r">Áp dụng</th>${chot ? '' : '<th></th>'}</tr></thead><tbody>${kq.dong.map(x => `<tr><td><b>${esc(x.ten)}</b></td><td class="wrap" style="max-width:420px;white-space:normal">${esc(x.k[0] === 'H' ? '' : x.cach)}${x.sua ? `<div class="muted">QĐ ${esc(x.sua.qd)} ký ${fd(x.sua.ngayKy)}, ${esc(x.sua.duyet)} duyệt: ${esc(x.sua.lyDo)}</div>` : ''}</td><td class="r">${x.k[0] === 'H' ? '' : tienDau(x.goc)}</td><td class="r ${x.tien < 0 ? 'warn' : x.tien > 0 ? 'ok' : ''}"><b>${tienDau(x.tien)}</b></td>${chot ? '' : `<td class="nw">${x.k === 'E' ? '' : `<button class="link" data-sd="${x.k}">Sửa</button>${x.sua ? `<button class="link" data-bo="${x.k}">${x.k[0] === 'H' ? 'Xóa' : 'Bỏ sửa'}</button>` : ''}`}</td>`}</tr>`).join('')}</tbody><tfoot><tr><td colspan="3">${chuKQ(kq.kq)}</td><td class="r">${money(Math.abs(kq.kq))}</td>${chot ? '' : '<td></td>'}</tr></tfoot></table></div>
+  <div class="bar">${chot ? '' : '<button id="qtThem">+ Thêm dòng theo quyết định</button>'}</div>
+  <div class="card"><h2>Phát sinh chưa thu đến ngày nghỉ</h2><p class="note">Chỉ nhập khoản <b>chưa ghi</b> vào kỳ thu nào. Khoản đã ghi ở mục Phát sinh & đồng phục của kỳ sau thì phiếu tự lấy.</p><div class="grid">${PS.map(([k, l]) => `<label class="f"><span>${l}</span><input ${k === 'khacND' ? '' : 'class="n"'} data-qp="${k}" value="${(p.ps || {})[k] ? k === 'khacND' ? esc(p.ps[k]) : isMoneyPS(k) ? money(p.ps[k]) : p.ps[k] : ''}" ${kh}></label>`).join('')}</div>
+    ${kq.dong.some(x => x.k === 'C') || p.busHoan ? `<label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="qtXe" style="width:auto" ${p.busHoan || h.busHoan ? 'checked' : ''} ${kh}> Trường duyệt hoàn tiền xe buýt các tháng không đi</label>` : ''}
+    <div class="grid" style="margin-top:12px">${o('tkNhan', 'Tài khoản nhận tiền của phụ huynh (in trên phiếu)')}${o('ghiChu', 'Ghi chú nội bộ (không in)')}</div></div>
+  <p class="note">Ngày nghỉ có phép và ngày lễ lấy từ <a href="#tien-an">Sổ tiền ăn</a>, chỉ ghi các ngày đến hết ngày học cuối. ${chot ? '' : 'Phiếu nháp tự tính lại khi bạn sửa dữ liệu.'}</p>
+  ${(p.lichSu || []).length ? `<details><summary class="muted" style="cursor:pointer">Lịch sử phiếu (${p.lichSu.length})</summary><ul style="padding-left:20px">${p.lichSu.map(x => `<li>${esc(x.luc)} – ${esc(x.viec)}${x.nguoi ? ' – ' + esc(x.nguoi) : ''}${x.lyDo ? ': ' + esc(x.lyDo) : ''}</li>`).join('')}</ul></details>` : ''}`;
+  const luu = async patch => { if (await luuQT(h.ma, patch)) render(true); };
+  $$('[data-qf]').forEach(e => e.onchange = () => luu({ [e.dataset.qf]: e.value.trim() }));
+  $$('[data-qp]').forEach(e => e.onchange = () => luu({ ps: { ...(p.ps || {}), [e.dataset.qp]: e.dataset.qp === 'khacND' ? e.value.trim() : Math.max(0, num(e.value)) } }));
+  if ($('#qtCoc')) $('#qtCoc').onchange = async e => { const v = e.target.value.trim(); if (await patchHS(h.ma, { tienCoc: v === '' ? '' : Math.max(0, num(v)), ...(v !== '' && !num(v) ? { cocTT: 'Miễn cọc' } : h.cocTT === 'Miễn cọc' ? { cocTT: 'Đang giữ' } : {}) })) render(true); };
+  if ($('#qtXe')) $('#qtXe').onchange = e => luu({ busHoan: e.target.checked });
+  $$('[data-sd]').forEach(b => b.onclick = () => { const k = b.dataset.sd; suaDongQT(p, kq.dong.find(x => x.k === k), k[0] === 'H' ? +k.slice(1) - 1 : undefined); });
+  $$('[data-bo]').forEach(b => b.onclick = () => { const k = b.dataset.bo; if (k[0] === 'H') return luu({ them: (p.them || []).filter((x, i) => i !== +k.slice(1) - 1) }); const s = { ...p.sua }; delete s[k]; luu({ sua: s }); });
+  if ($('#qtThem')) $('#qtThem').onclick = () => suaDongQT(p, null, -1);
+  if ($('#qtChot')) $('#qtChot').onclick = () => chotQT(h, p, tinhQT(h, p));
+  if ($('#qtMo')) $('#qtMo').onclick = () => moLaiQT(h, p);
+  if ($('#qtTra')) $('#qtTra').onclick = () => traQT(h, con);
+  if ($('#qtXoa')) $('#qtXoa').onclick = async () => { if (await ask('Xóa phiếu nháp', '<p>Xóa phiếu quyết toán nháp của bé? Hồ sơ và công nợ không đổi.</p>', 'Xóa') && await del(`${base()}/quyettoan/${safe(h.ma)}`)) { S.qtMa = ''; render(true); } };
+  $('#qtPdf').onclick = async () => { if (!dl) return toast('Trang này chưa tải file được ở chế độ xem hiện tại'); try { await saveFile(`Quyet_toan_${safe(h.ma)}.pdf`, await vePdf([phieuHTML(h, p, kq)], `Quyet_toan_${safe(h.ma)}.pdf`, $('#bpProg'))); } catch (e) { toast('Không tạo được PDF: ' + e.message, 5000); } };
+}
+function trangBaoCao(app, dau) {
+  const y = todayS().slice(0, 4), tu = S.f.qtTu || y + '-01-01', den = S.f.qtDen || y + '-12-31', ds = Object.values(S.quyettoan).map(p => ({ p, h: hsByMa(p.ma) })).filter(x => x.h && qtChot(x.p.ma) && x.p.ngayChot >= tu && x.p.ngayChot <= den).sort((a, b) => a.p.ngayChot.localeCompare(b.p.ngayChot));
+  const lay = (q, k) => q.dong.filter(x => x.k[0] === k).reduce((s, x) => s + x.tien, 0), H = ['Mã HS', 'Họ tên', 'Loại', 'Ngày học cuối', 'Ngày chốt', 'Học phí hoàn', 'Bán trú hoàn', 'Tổng hoàn', 'Tổng thu thêm', 'Cọc hoàn', 'Cọc mất', 'Kết quả (+ trả PH)', 'Còn phải trả'];
+  const D = ds.map(({ p, h }) => [h.ma, h.ten, p.loai === 'ra' ? 'Ra trường' : 'Nghỉ học', fd(p.ngayCuoi), fd(p.ngayChot), lay(p.kq, 'A'), lay(p.kq, 'B'), p.kq.hoan, p.kq.thu, p.kq.hoanCoc, p.kq.matCoc, p.kq.kq, conTraQT(h.ma)]), T = i => D.reduce((s, r) => s + num(r[i]), 0), R = misaQT(ds);
+  app.innerHTML = `${dau}<div class="bar"><span>Chốt từ</span><input type="date" id="bcTu" value="${tu}" style="width:auto"><span>đến</span><input type="date" id="bcDen" value="${den}" style="width:auto"><span class="sp"></span><button id="bcX" ${ds.length ? '' : 'disabled'}>Xuất báo cáo</button></div>
+  <div class="kpis"><div class="kpi"><b>${ds.length}</b><span>Bé quyết toán</span></div><div class="kpi green"><b>${money(T(7))}</b><span>Tổng hoàn</span></div><div class="kpi red"><b>${money(T(8))}</b><span>Tổng thu thêm</span></div><div class="kpi"><b>${money(T(9))}</b><span>Cọc hoàn</span></div><div class="kpi"><b>${money(T(10))}</b><span>Cọc mất</span></div></div>
+  <div class="tbl"><table><thead><tr>${H.map((x, i) => `<th class="${i > 4 ? 'r' : ''}">${x}</th>`).join('')}</tr></thead><tbody>${D.map(r => `<tr class="click" data-ma="${esc(r[0])}">${r.map((v, i) => `<td class="${i > 4 ? 'r' : ''}">${i > 4 ? money(v) : esc(v)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${H.length}" class="muted">Chưa có phiếu nào được chốt trong thời gian này</td></tr>`}</tbody>${D.length ? `<tfoot><tr><td colspan="5">${D.length} bé</td>${H.slice(5).map((x, i) => `<td class="r">${money(T(i + 5))}</td>`).join('')}</tr></tfoot>` : ''}</table></div>
+  <div class="card"><h2>MISA</h2><p class="note">Tiền hoàn học phí, bán trú và hoàn khác là <b>giảm doanh thu</b>, kế toán điều chỉnh hóa đơn trên MISA theo danh sách. Hoàn cọc không xuất hóa đơn. Phí phát sinh thu thêm và tiền cọc bị mất có trong file hóa đơn.</p><div class="bar"><button class="pri" id="bcG" ${ds.length ? '' : 'disabled'}>Danh sách điều chỉnh giảm</button><button id="bcDV" ${R.dv.length > 1 ? '' : 'disabled'}>File hóa đơn dịch vụ (${R.dv.length - 1} dòng)</button>${R.bh.length > 1 ? `<button id="bcBH">File đồng phục (${R.bh.length - 1} dòng)</button>` : ''}</div>${R.thieu.length ? `<p class="warn">Chưa có TK Có riêng: ${esc(R.thieu.join(', '))}. Nhập ở Cài đặt → MISA.</p>` : ''}</div>`;
+  $('#bcTu').onchange = e => { S.f.qtTu = e.target.value; render(true); }; $('#bcDen').onchange = e => { S.f.qtDen = e.target.value; render(true); };
+  $$('#app tr.click').forEach(tr => tr.onclick = () => { S.qtMa = tr.dataset.ma; S.tab.qt = 'phieu'; render(true); });
+  $('#bcX').onclick = () => saveFile(`Quyet_toan_${S.coSo}_${tu}_${den}.xlsx`, xlsxBlob([['Quyet toan', [H, ...D, ['', 'TỔNG', '', '', '', ...H.slice(5).map((x, i) => T(i + 5))]]]]));
+  $('#bcG').onclick = () => saveFile(`MISA_dieu_chinh_giam_quyet_toan_${S.coSo}.xlsx`, xlsxBlob([['Dieu chinh giam', [['Ngày chốt', 'Mã KH MISA', 'Tên khách hàng', 'Mã HS', 'Họ tên bé', 'Khoản', 'Cách tính', 'Số tiền giảm'], ...ds.flatMap(({ p, h }) => p.kq.dong.filter(x => x.tien > 0 && !['E', 'G'].includes(x.k)).map(x => [fd(p.ngayChot), h.maKH || '', h.tenKH || '', h.ma, h.ten, x.ten, x.sua ? `QĐ ${x.sua.qd}: ${x.sua.lyDo}` : x.cach, x.tien]))]]]));
+  $('#bcDV').onclick = () => saveFile(`MISA_quyet_toan_dich_vu_${S.coSo}.xlsx`, xlsxBlob([['Ban dich vu', R.dv]]));
+  if ($('#bcBH')) $('#bcBH').onclick = () => saveFile(`MISA_quyet_toan_dong_phuc_${S.coSo}.xlsx`, xlsxBlob([['Ban hang', R.bh]]));
+}
+function trangCoc(app, dau) {
+  const f = S.f.coc ?? 'Đang giữ', A = filterHS(allHS(), S.q, { lop: S.f.lop }).map(h => ({ h, c: cocCua(h) })), chua = A.filter(x => !x.c.co && x.h.trangThai === 'Đang học'), L = f === 'chua' ? chua : A.filter(x => x.c.co && (!f || x.c.tt === f)), T = k => L.reduce((s, x) => s + x.c[k], 0);
+  app.innerHTML = `${dau}<div class="kpis"><div class="kpi blue"><b>${money(A.reduce((s, x) => s + x.c.giu, 0))}</b><span>Tiền cọc đang giữ (giữ hộ, không phải doanh thu)</span></div><div class="kpi"><b>${A.filter(x => x.c.giu > 0).length}</b><span>Bé đang có cọc</span></div><div class="kpi red"><b>${chua.length}</b><span>Bé đang học chưa nhập cọc</span></div></div>
+  <div class="bar"><input id="cqQ" placeholder="Tìm bé…" value="${esc(S.q)}" style="max-width:220px"><select id="cqL" style="width:auto">${optList([['', 'Tất cả lớp'], ...lopList()], S.f.lop, false)}</select><select id="cqF" style="width:auto">${optList([['', 'Mọi trạng thái cọc'], ...COC_TT, ['chua', 'Chưa nhập cọc']], f, false)}</select><span class="sp"></span><button id="cqX">Xuất Excel</button></div>
+  <div class="tbl"><table><thead><tr><th>Mã</th><th>Họ tên</th><th>Lớp</th><th>Trạng thái bé</th><th>Ngày nộp cọc</th><th class="r">Tiền cọc</th><th class="r">Đã trừ phạt</th><th class="r">Đang giữ</th><th>Trạng thái cọc</th><th>Ngày xử lý</th><th>Ghi chú</th></tr></thead><tbody>${L.map(({ h, c }) => `<tr class="click" data-ma="${esc(h.ma)}"><td>${esc(h.ma)}</td><td><b>${esc(h.ten)}</b></td><td>${esc(h.lop)}</td><td>${esc(h.trangThai)}</td><td>${fd(h.ngayCoc)}</td><td class="r">${c.co ? money(c.tien) : '<span class="warn">chưa nhập</span>'}</td><td class="r">${c.phat ? money(c.phat) : ''}</td><td class="r"><b>${money(c.giu)}</b></td><td>${c.co ? `<span class="badge ${c.tt === 'Đang giữ' ? 'g' : ''}">${esc(c.tt)}</span>` : ''}</td><td>${fd(h.cocNgayXL)}</td><td class="wrap">${esc(h.cocGhiChu)}</td></tr>`).join('') || '<tr><td colspan="11" class="muted">Không có</td></tr>'}</tbody><tfoot><tr><td colspan="5">${L.length} bé</td><td class="r">${money(T('tien'))}</td><td class="r">${money(T('phat'))}</td><td class="r">${money(T('giu'))}</td><td colspan="3"></td></tr></tfoot></table></div>
+  <h3>Nạp tiền cọc từ Excel</h3>${impBox('coc', `Dùng cho các bé đang học. File gồm mã HS (hoặc họ tên), số tiền cọc <b>đã thu thực tế</b>, ngày nộp. Bé được miễn cọc thì ghi 0. Mức hiện hành ${money(goiYCoc())}đ chỉ là gợi ý, sửa ở Cài đặt → Loại phí & đơn giá, không làm đổi số cọc đã lưu.`)}`;
+  $('#cqQ').onchange = e => { S.q = e.target.value; render(true); }; $('#cqL').onchange = e => { S.f.lop = e.target.value; render(true); }; $('#cqF').onchange = e => { S.f.coc = e.target.value; render(true); };
+  $$('#app tr.click').forEach(tr => tr.onclick = () => { S.sel = tr.dataset.ma; S.draft = null; location.hash = 'uu-dai'; });
+  $('#cqX').onclick = () => saveFile(`Tien_coc_${S.coSo}.xlsx`, xlsxBlob([['Tien coc', [['Mã HS', 'Họ tên', 'Lớp', 'Trạng thái bé', 'Ngày nộp cọc', 'Tiền cọc', 'Đã trừ phạt', 'Đang giữ', 'Trạng thái cọc', 'Ngày xử lý', 'Ghi chú'], ...L.map(({ h, c }) => [h.ma, h.ten, h.lop || '', h.trangThai || '', fd(h.ngayCoc), c.co ? c.tien : '', c.phat, c.giu, c.co ? c.tt : 'Chưa nhập', fd(h.cocNgayXL), h.cocGhiChu || ''])]]]));
+  bindImp('coc');
+}
 
 /* ============================================================ SỔ QUYẾT ĐỊNH RIÊNG */
 function qdEntries() {

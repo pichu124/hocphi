@@ -229,3 +229,49 @@ test('mức học phí ngày sau ưu đãi làm tròn đến nghìn (ảnh 25/12
   assert.deepEqual(f([{ ma: 'C78' }]), [5, 357000, 1785000]);
   assert.deepEqual(f([])[1] % 1000, 0);
 });
+
+// ---- Yêu cầu 26/12/2026: quyết toán nghỉ học, ngày nghỉ dự kiến ----
+const qt = (cs, h, p, d) => HP.quyetToan(HP.ctx(mau(cs), cs, { dau: '2027-01-01', cuoi: '2027-03-31' }), { ma: 'X', ngaySinh: '2023-03-01', trangThai: 'Đang học', ...h }, { loai: 'nghi', ...p }, { no: 0, ...d });
+const cacThang = (a, n, tien, goi) => Array.from({ length: n }, (_, i) => [HP.toS(HP.som(HP.toN(a), i)).slice(0, 7), tien, goi]);
+const dongQT = (r, k) => (r.dong.find(x => x.k === k) || {}).tien;
+const VD1 = [{ nhapHoc: '2025-09-01' }, { ngayDon: '2026-12-10', ngayCuoi: '2027-01-08', ps: { tm4: 1 } }, { thang: cacThang('2027-01-01', 6, 9450000, 12), bt: [{ tu: '2027-01-01', den: '2027-03-31', days: 64, gia: 85000 }], cpDaHoan: { '2026-10': 0, '2026-11': 0, '2026-12': 0 }, tienan: { '2026-12': { cp: 2 }, '2027-01': { cp: 1 } }, coc: { tien: 5000000 } }];
+test('quyết toán, ví dụ 1: HK gói 12 tháng, báo trước đủ 30 ngày, học trên 1 năm', () => {
+  const r = qt('HK', ...VD1);
+  assert.deepEqual(['A', 'B', 'D', 'E', 'F', 'G'].map(k => Math.abs(dongQT(r, k))), [37800000, 5185000, 200000, 0, 0, 5000000]);
+  assert.deepEqual([r.kq, r.matCoc, r.butToan], [47785000, 0, -47785000]);
+  assert.equal(qt('HK', VD1[0], { ...VD1[1], ngayDon: '2026-12-11' }, VD1[2]).kq, 5185000 - 200000);   // thiếu 1 ngày báo trước: mất học phí dư và cọc
+});
+const VD2 = [{ nhapHoc: '2026-09-01' }, { ngayDon: '2027-01-20', ngayCuoi: '2027-01-29' }, { thang: cacThang('2027-01-01', 3, 5500000, 3), bt: [{ tu: '2027-01-01', den: '2027-03-31', days: 64, gia: 75000 }], cpDaHoan: {}, tienan: {}, coc: { tien: 3000000 } }];
+test('quyết toán, ví dụ 2 và 4: KM báo trước chưa đủ 30 ngày, dưới 1 năm; quyết định hoàn nửa cọc', () => {
+  let r = qt('KM', ...VD2); assert.deepEqual([dongQT(r, 'A'), dongQT(r, 'B'), dongQT(r, 'G'), r.matCoc, r.kq], [0, 3225000, 0, 3000000, 3225000]);
+  r = qt('KM', VD2[0], { ...VD2[1], sua: { G: { tien: 1500000, lyDo: 'hỗ trợ', qd: '01', ngayKy: '2027-01-29', duyet: 'BGH' } } }, VD2[2]);
+  assert.deepEqual([dongQT(r, 'G'), r.matCoc, r.kq], [1500000, 1500000, 4725000]);
+});
+test('quyết toán, ví dụ 3: ra trường, nộp thừa, hoàn cọc; ra trường sớm hoàn 100% tháng tròn', () => {
+  const h = { ngaySinh: '2021-05-01', nhapHoc: '2023-09-01' }, d = { thang: cacThang('2027-04-01', 3, 10500000, 3), bt: [{ tu: '2027-04-01', den: '2027-06-30', days: 65, gia: 85000 }], cpDaHoan: {}, tienan: { '2027-05': { cp: 3 } }, no: -2000000, coc: { tien: 5000000 } };
+  assert.equal(qt('HK', h, { loai: 'ra', ngayCuoi: '2027-06-30' }, d).kq, 7255000);
+  assert.equal(dongQT(qt('HK', h, { loai: 'ra', ngayCuoi: '2027-05-31' }, d), 'A'), 10500000);
+});
+test('quyết toán: chỉ còn 1 tháng tròn thì không hoàn; đơn nộp muộn; xe buýt chỉ hoàn khi duyệt; phạt trừ cọc; còn nợ', () => {
+  const d = { thang: cacThang('2027-01-01', 3, 10500000, 3), bt: [{ tu: '2027-01-01', den: '2027-03-31', days: 64, gia: 85000 }], cpDaHoan: {}, tienan: {}, coc: { tien: 5000000, phat: 500000 }, xe: [{ dau: '2027-01-01', cuoi: '2027-03-31', thang: 3, tien: 9000000 }], no: 1000000 }, h = { nhapHoc: '2025-09-01', xeBus: 3000000 };
+  let r = qt('HK', h, { ngayDon: '2027-01-02', ngayCuoi: '2027-01-31' }, d);
+  assert.deepEqual([dongQT(r, 'A'), dongQT(r, 'C'), dongQT(r, 'E'), dongQT(r, 'G')], [21000000 * 0.6, 0, -1000000, 4500000]);
+  assert.equal(dongQT(qt('HK', h, { ngayDon: '2027-01-02', ngayCuoi: '2027-01-31', busHoan: true }, d), 'C'), 6000000);
+  assert.equal(dongQT(qt('HK', h, { ngayDon: '2027-01-03', ngayCuoi: '2027-02-05' }, d), 'A'), 0);                                  // chỉ còn tháng 3
+  r = qt('HK', h, { ngayDon: '2027-01-20', ngayCuoi: '2027-01-08' }, d); assert.equal(dongQT(r, 'B'), HP.netdays(HP.toN('2027-01-21'), HP.toN('2027-03-31')) * 85000);
+  assert.equal(dongQT(qt('HK', h, { ngayCuoi: '2027-01-08' }, d), 'B'), 0);                                                        // không có đơn
+});
+test('ngày nghỉ dự kiến: học phí, bán trú, xe chỉ thu đến ngày đó; ưu đãi theo số tháng thực đóng', () => {
+  let b = tinh('HK', 'Q1', { nghiDuKien: '2027-01-31', xeBus: 3000000 }); assert.deepEqual([b.O, b.btDays, b.banTru, b.bus], [1, 21, 1785000, 3000000]);
+  assert.match(b.warn.join(), /Bé nghỉ dự kiến ngày 31\/01\/2027/); assert.doesNotMatch(b.warn.join(), /Năm cuối/);
+  b = tinh('HK', 'Q1', { ky: 12, nghiDuKien: '2027-02-28' }); assert.deepEqual([b.hp, b.btDays, b.k], [21000000, 41, 3]);
+  b = tinh('HK', 'Q1', { ky: 0, dongTu: '2027-01-01', dongDen: '2027-02-28', nghiDuKien: '2027-02-28' }); assert.deepEqual([b.hp, b.btDays], [21000000, 41]);
+  b = tinh('HK', 'Q2', { ky: 12, nghiDuKien: '2027-02-28' }); assert.deepEqual([b.hp, b.banTru, b.ptt], [0, 0, 0]);
+  assert.equal(tinh('HK', 'Q1', { ky: 12, nghiDuKien: '2029-12-31' }).O, 12);                                                      // sau ngày ra trường: không có tác dụng
+  assert.equal(tinh('HK', 'Q1', { nhapHoc: '2027-01-15' }).banTru, 4590000);
+});
+test('ngày nghỉ có phép nhập muộn: hoàn đúng 1 lần ở kỳ sau', () => {
+  const tienan = { X: { '2026-12': { cp: 3 }, '2027-01': { cp: 2 } } };
+  let b = tinh('HK', 'Q2', {}, { tienan, cpDaHoan: { '2026-12': 1 } }); assert.deepEqual([b.cpMuon, b.hoanBT, b.cpThang['2026-12']], [2, 4 * 85000, 2]);
+  b = tinh('HK', 'Q2', {}, { tienan, cpDaHoan: { '2026-12': 3 } }); assert.deepEqual([b.cpMuon, b.hoanBT], [0, 170000]);
+});
