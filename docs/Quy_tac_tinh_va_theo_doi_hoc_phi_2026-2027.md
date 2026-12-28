@@ -33,7 +33,7 @@
 |---|---|---|
 | **Nhập học mới** | Tạo hồ sơ, nhập HP gốc, kỳ đóng, ưu đãi; ghi đặt cọc + ghi danh + đồng phục | Phí tháng đầu, PTT, học liệu: phần mềm tự tính theo mục 2.4 |
 | **Bảo lưu** | Đổi trạng thái "Bảo lưu", nhập **Bảo lưu từ / đến**; nhập **Ăn thực tế** của tháng học dở ở Sổ tiền ăn | Dời HP đã đóng sang sau và tính phí bảo lưu: **hiện làm tay** (mục 2.9) |
-| **Ngừng / bắt đầu đi xe buýt** | Trang ưu đãi từng bé: giữ nguyên mức xe, nhập **Đi xe từ / đến ngày** | Mặc định không hoàn phần đã thu; trường duyệt thì chọn "Trường duyệt hoàn" |
+| **Ngừng / bắt đầu đi xe buýt** | Trang ưu đãi từng bé: giữ nguyên mức xe, nhập **Đi xe từ / đến ngày** | Mặc định không hoàn phần đã thu (nghỉ học hẳn: xem mục 2.10); trường duyệt thì chọn "Trường duyệt hoàn" |
 | **Phụ huynh báo sẽ nghỉ** | Giữ "Đang học", nhập **Ngày nghỉ dự kiến** ở Học phí & ưu đãi từng bé | Kỳ thu chỉ tính học phí, bán trú, xe buýt đến ngày đó (mục 2.2) |
 | **Nghỉ học, ra trường** | Khi bé nghỉ: nhập ngày nghỉ có phép (gồm lễ) đến ngày học cuối ở Sổ tiền ăn, rồi làm phiếu ở trang **Nghỉ học & đặt cọc** | Không tự đổi trạng thái "Nghỉ học": chốt phiếu thì phần mềm tự đổi (mục 2.10) |
 | **Nghỉ ốm dài ngày** | Nhận đơn + giấy y tế; tính miễn 70% | Nhập "Hoàn khác" kỳ sau, kèm lý do |
@@ -86,7 +86,7 @@
 - **Lần đóng đầu tiên của bé mới** (24/12/2026, theo form Biểu phí nhập học): gói 6 và 12 tháng thu đúng 6 hoặc 12 tháng kể cả tháng nhập học; các lần sau mới quy tròn về quý. Gói 3 tháng thu đến hết quý. *Ví dụ:* nhập học 08/03/2027, gói 12 tháng → thu đến 29/02/2028.
 - **Kỳ đóng khác 3, 6, 12 tháng** (25/12/2026): phụ huynh đóng 1 lần đến hết một tháng tự chọn, thường là bé năm cuối. *Ví dụ:* từ 01/4 đến 31/7/2027 là 4 tháng; từ 01/01 đến 31/8/2027 là 8 tháng. Không quy tròn về quý.
   - Ưu đãi (phần mềm đang tự xếp, **chờ nhà trường xác nhận**): dưới 6 tháng xét như gói 3 tháng, từ 6 đến 11 tháng như gói 6 tháng, từ 12 tháng như gói 12 tháng; chọn lại được cho từng bé.
-  - Đóng đến sau 30/6 năm cuối thì ngày ra trường dời theo, trừ khi hồ sơ đã ghi ngày ra trường. PTT và học liệu của các tháng học thêm thu theo tháng (**chờ xác nhận**). Bán trú, xe buýt vẫn thu theo quý.
+  - Đóng đến sau 30/6 năm cuối thì ngày ra trường dời theo, trừ khi hồ sơ đã ghi ngày ra trường. PTT và học liệu của các tháng học thêm thu theo tháng (trường chốt 28/12/2026, cách tính ở mục 2.10: nhập "Học thêm sau tốt nghiệp đến ngày"). Bán trú, xe buýt vẫn thu theo quý.
 - **Bé chỉ học nốt đến một ngày** (26/12/2026): nhập "Ngày nghỉ dự kiến", học phí, bán trú, xe buýt chỉ thu đến ngày đó; PTT, học liệu không đổi. *Ví dụ:* quý I/2027 bé học nốt đến 28/02 → 2 tháng học phí, 41 ngày bán trú. Ưu đãi xét theo số tháng thực đóng (đăng ký gói 12 mà chỉ đóng 2 tháng thì như gói 3 tháng, trường chốt 28/12/2026).
 - **Học phí đóng trước không được trừ sang khoản khác** (tiền ăn, đồng phục, trông muộn…). Bé đã đóng học phí hết kỳ thì biểu phí chỉ còn bán trú, phát sinh và tiền hoàn bán trú.
 - **Năm cuối** (bé ra trường 30/6 năm 6 tuổi): kỳ được rút ngắn đến ngày ra trường, trừ khi phụ huynh đăng ký đóng đến ngày xa hơn (mục trên).
@@ -174,30 +174,37 @@
 - PTT, học liệu, xe buýt và ưu đãi không được bảo lưu. Hết hạn bảo lưu mà không quay lại thì không hoàn phí bảo lưu và số dư.
 - *Ví dụ:* bé đã đóng học phí đến 30/6/2027, bảo lưu tháng 3–4/2027 → được miễn phí bảo lưu; khi quay lại, học phí được tính là đã đóng đến 31/8/2027.
 
-## 2.10 Nghỉ học & hoàn học phí
-- Phụ huynh nộp đơn **trước ít nhất 1 tháng** → xét hoàn cho **tất cả các tháng tròn còn lại** (phải còn trên 1 tháng), tính từ ngày thứ 30 sau khi nhận đơn.
-- **Mức hoàn theo kỳ đóng:** **60%** nếu đóng quý, **70%** nếu đóng 6 tháng, **80%** nếu đóng 12 tháng, tính trên học phí thực tế (sau ưu đãi) của các tháng đó. Có thể khác theo quyết định riêng của trường.
-- Không hoàn PTT, học liệu, đồng phục (trừ khi có quyết định riêng).
-- Học phí, bán trú và đặt cọc được chuyển nhượng cho học sinh mới do phụ huynh giới thiệu.
-- *Ví dụ HK, đóng 12 tháng (9.450.000đ/tháng), nộp đơn 10/12/2026:* được hoàn từ 09/01/2027, tháng tròn còn lại là tháng 2–6 → 5 × 9.450.000 × 80% = **37.800.000đ**. Cộng thêm hoàn cọc nếu bé đủ 1 năm.
+## 2.10 Nghỉ học, ra trường: phiếu quyết toán (bản 3, 28/12/2026)
+Mỗi khoản trên phiếu có 3 cột: **Phụ huynh đã nộp (A)**, **Phí thực tế phải thu (B)**, **Còn lại (A − B)**. Tổng Còn lại dương thì trường hoàn, âm thì phụ huynh nộp thêm. (A) chỉ ghi tiền thực nộp.
 
-### Phiếu quyết toán (BGH chốt 26/12/2026)
-| Khoản | Nghỉ học giữa chừng | Ra trường |
+**Báo trước** = ngày nghỉ đầu tiên − ngày nhận đơn, từ 30 ngày là đủ. *Ví dụ:* đơn 10/12/2026, học cuối 08/01/2027, nghỉ từ 09/01 là đủ 30 ngày.
+
+| Loại | Học phí còn dư | Đặt cọc |
 |---|---|---|
-| Học phí còn dư | Báo trước đủ 30 ngày và còn trên 1 tháng tròn: hoàn 60/70/80%. Mỗi tháng tính theo đúng mức và gói đã đóng; kỳ đóng khác tính theo gói tương đương. Bé đóng theo tháng (con giáo viên): hoàn **100%** các tháng tròn sau ngày nghỉ, không xét báo trước (28/12/2026) | 100% các tháng tròn sau ngày học cuối |
-| Bán trú | Hoàn 100% ngày nghỉ có phép (gồm lễ) chưa hoàn và ngày đã thu sau ngày học cuối. Nộp đơn sau khi đã nghỉ thì chỉ hoàn từ sau ngày nhận đơn | Như bên |
-| Xe buýt | Mặc định không hoàn (mục 2.6), trường duyệt thì phiếu tự tính số tháng | Như bên |
-| Phát sinh chưa thu, công nợ | Thu nốt nợ, trả lại tiền thừa | Như bên |
-| PTT, học liệu, đồng phục | Không hoàn, trừ khi có quyết định | Như bên |
-| Đặt cọc | Hoàn khi học đủ 1 năm (tính cả bảo lưu) và báo trước đủ 30 ngày, trừ phần đã khấu trừ phạt; không đủ thì mất cọc | Hoàn khi học đủ 1 năm |
+| Nghỉ học | Báo trước đủ 30 ngày **và** còn từ 2 tháng tròn sau tháng học cuối: hoàn 60% (gói 3 tháng), 70% (6 tháng), 80% (12 tháng). Không đủ thì không hoàn. Kỳ đóng khác tính theo gói tương đương; bé đóng theo tháng hoàn 100% | Hoàn khi học đủ 1 năm **và** báo trước đủ 30 ngày |
+| Ra trường | Hoàn 100% | Chỉ cần học đủ 1 năm |
+| Chưa đi học ngày nào | Hoàn 100% học phí và tiền ăn; không hoàn ghi danh, PTT, học liệu, đồng phục | Không hoàn |
+| Trường cho nghỉ | Hoàn 100% | Hoàn toàn bộ |
+| Nghỉ khi đang bảo lưu | Như nghỉ học, ngày nghỉ đầu tiên là ngày dự kiến quay lại. Hết hạn mà không báo thì không hoàn | Như nghỉ học, tính năm học cả thời gian bảo lưu |
 
-- Cách đếm 30 ngày: ngày nghỉ đầu tiên phải từ ngày thứ 30 sau ngày nhận đơn. *Ví dụ:* đơn 10/12/2026, học cuối 08/01/2027, nghỉ từ 09/01 là đủ.
-- Sửa số của dòng nào, hoặc thêm dòng, phải có lý do, số quyết định, ngày ký, người duyệt; tự ghi vào Sổ quyết định riêng.
-- Khoản không hoàn theo chính sách (PTT, học liệu, đồng phục) không ghi lên phiếu. Bé ra trường chưa học đủ 1 năm: không hoàn cọc, trừ khi có quyết định.
-- Phụ huynh còn nợ nhiều hơn khoản được hoàn thì phiếu ghi số tiền **cần nộp thêm**, tài khoản nhà trường và mã QR.
-- Chốt phiếu khi các kỳ thu của bé đã chốt và đã đến ngày học cuối. Chốt xong thì khóa: bé đổi trạng thái, không vào kỳ sau; chỉ Chủ trường mở lại, phải ghi lý do.
-- *Ví dụ HK (BGH):* đơn 10/12/2026, học cuối 08/01/2027, gói 12 tháng đóng đến 30/6, 1 lần trông muộn, cọc 5.000.000 → 37.800.000 + 5.185.000 − 200.000 + 5.000.000 = **47.785.000đ**.
-- *Ví dụ KM (BGH):* nhập học 01/9/2026, đơn 20/01/2027, học cuối 29/01/2027, đóng đủ quý I → chỉ hoàn 43 ngày bán trú = **3.225.000đ**, mất cọc 3.000.000đ.
+- **Biểu phí chưa nộp:** chỉ thu học phí các tháng đã học và tiền ăn thực tế, các dòng khác giữ nguyên, cộng phí nộp muộn. Nộp một phần cũng tính như vậy, (A) ghi số đã nộp; nếu ra kết quả trường phải hoàn thì cần quyết định riêng mới chốt được.
+- **Tiền ăn:** chỉ quyết toán kỳ tiền ăn gần nhất, hoàn ngày nghỉ có phép, ngày lễ và các ngày sau ngày học cuối. Không hoàn lại kỳ trước đã trừ trong biểu phí. Báo sau khi đã nghỉ thì hoàn từ ngày báo; báo sau 7h00 thì từ hôm sau.
+- **Ngày lễ** lấy từ lịch nghỉ trong Cài đặt. Sổ tiền ăn tháng nào đã cộng lễ vào "có phép" thì lấy số lớn hơn, không cộng hai lần.
+- **Nghỉ ốm rồi nghỉ hẳn:** dòng riêng miễn 70% học phí các tháng ốm; các tháng này không tính vào số tháng còn lại.
+- **Nộp muộn:** tự đếm từ sau hạn nộp đến ngày nộp đủ, chưa nộp thì đến ngày học cuối. Mỗi ngày chỉ tính 1 lần dù nợ nhiều kỳ, trừ các ngày đã thu.
+- **Khoản phải thu khác:** trông muộn theo tháng, phí bảo lưu, PTT và học liệu của bé đóng theo tháng, CLB, đồng phục… mỗi khoản 1 dòng, chỉ ghi khoản chưa có trong biểu phí. "Khoản khác" phải ghi lý do.
+- **Xe buýt:** hoàn các tháng không đi khi nghỉ xe từ 30 ngày trở lên và báo trước 30 ngày, hoặc khi trường duyệt.
+- **Học thêm sau tốt nghiệp** (tháng 7 trở đi): mỗi tháng thu học phí theo học phí gốc, tối đa 2 ưu đãi cao nhất không gắn kỳ đóng, tổng không quá 15%; tiền ăn; PTT và học liệu theo tháng. Không thu PTT, học liệu cả năm.
+- **Voucher Đại sứ 3.000.000đ** (HK, FLC): tính sau cùng, chỉ trừ vào số còn phải nộp, thừa không trả lại.
+- **Mất cọc** không được dùng để trừ nợ. Học phí, tiền ăn, đặt cọc được chuyển cho học sinh khác khi trả tiền.
+- **Quyết định riêng:** miễn, giảm %, giảm số tiền, đổi số lượng/đơn giá hoặc thêm dòng; phải có lý do, số QĐ, ngày ký, người duyệt; tự ghi vào Sổ quyết định riêng.
+- **Phiếu in** bỏ khoản bằng 0 và không nhắc khoản không hoàn. Trường trả tiền trong 7 ngày làm việc từ ngày ký; phụ huynh nộp thêm trong 5 ngày làm việc từ ngày gửi phiếu, quá hạn 50.000đ/ngày.
+- **Chốt phiếu** từ ngày sau ngày học cuối, khi các kỳ thu của bé đã chốt. Chốt xong thì khóa; chỉ Chủ trường mở lại, phải ghi lý do.
+- **Chuyển cơ sở** không phải quyết toán: chuyển nguyên số dư học phí, tiền ăn và đặt cọc; từ tháng chuyển tính theo phí cơ sở mới; không thu lại ghi danh, PTT, học liệu cả năm. Ngày chuyển là ngày học kế tiếp sau ngày học cuối ở cơ sở cũ.
+- **Học lại sau quyết toán:** tạo như học sinh mới, có ghi hồ sơ cũ. **Anh chị em nghỉ:** bé còn lại giữ ưu đãi hết kỳ đã đóng, phần mềm nhắc bỏ ở kỳ sau.
+- *Ví dụ HK:* đơn 10/12/2026, học cuối 08/01/2027, gói 12 tháng đã đóng đến 30/6, 1 lần trông muộn, cọc 5.000.000 → 37.800.000 + 5.015.000 − 200.000 + 5.000.000 = **47.615.000đ**.
+- *Ví dụ KM:* nhập học 01/9/2026, đơn 20/01/2027, học cuối 29/01/2027, đóng đủ quý I → chỉ hoàn 44 ngày tiền ăn = **3.300.000đ**, mất cọc.
+- 16 ca kiểm tra của trường nằm ở `tests/quyet-toan.test.js`.
 
 ## 2.11 Không hoàn
 - Học phí những ngày nghỉ theo lịch Nhà nước, lịch Sở, lịch trường; ngày trường phải đóng cửa vì thiên tai, dịch bệnh hoặc lý do khách quan. Riêng **bán trú** những ngày này vẫn được hoàn (mục 2.5).
@@ -228,4 +235,4 @@
 **Phần mềm chưa tự động (đang làm tay):** dời học phí khi bảo lưu và tính phí bảo lưu, nghỉ ốm 70%, danh sách nộp muộn tự động.
 
 ---
-**Lịch sử sửa:** 28/12/2026 – trường chốt các điểm còn mở của quyết toán: bé đóng theo tháng hoàn 100%, còn nợ thì phiếu ghi số cần nộp thêm (2.10); TK mất cọc (2.12). 26/12/2026 – phiếu quyết toán nghỉ học, ra trường (2.10); theo dõi đặt cọc từng bé (2.7); ngày nghỉ dự kiến (2.2); hoàn bù ngày nghỉ nhập muộn (2.5). 25/12/2026 – mức học phí ngày sau ưu đãi làm tròn đến nghìn đồng như mức tháng; thêm kỳ đóng khác 3, 6, 12 tháng (2.2); ưu đãi đặc biệt không đúng gói thì theo chính sách hiện hành, ưu đãi trừ vào khoản nhập học (2.3); chuyển biểu phí nhập học thành học sinh (2.7); tài khoản và thuế MISA, nội dung chuyển khoản, CLB thứ 7 (2.12). 24/12/2026 chiều – thêm ưu đãi ghi bằng tiền (2.3). 24/12/2026 – theo yêu cầu của nhà trường: kỳ tháng thu đủ khoản, 3 phương án đóng, lần đóng đầu của bé mới, học phí đóng trước không trừ khoản khác (2.2); chương trình theo ngày đặt cọc, hạn tròn tháng theo mốc ngày 10 (2.3); ngày lễ cộng vào nghỉ có phép (2.5); khóa sổ, bỏ mục Số dư đầu kỳ (1.1, 1.2). 22/12/2026 – nhà trường quyết 3 điểm: bé đóng theo tháng (2.2), xe buýt theo tháng/nửa tháng đăng ký, hủy không tự hoàn (2.6), hạn nộp kỳ tháng 5 ngày làm việc (2.2), hoàn bán trú theo ngày ăn thực tế khi bảo lưu/nghỉ học (2.5). 21/12/2026 sáng – bản đầu. 21/12/2026 chiều – BGH chỉnh 8 điểm (quy trình xuất biểu phí sớm, PTT HS cũ KM 3,5tr, trần quý 15%, hoàn 60/70/80%, hóa đơn giảm doanh thu/cọc, Sổ quyết định riêng) → **chốt tạm làm quy tắc**. 21/12/2026 tối – quy trình xuất trước, điều chỉnh đúng kỳ ngày cuối tháng; Sổ quyết định gắn vào ưu đãi từng bé; trông muộn sau 18h30 tách 2 mức 200.000/300.000.
+**Lịch sử sửa:** 28/12/2026 (bản 3) – viết lại mục 2.10: phiếu 3 cột, thêm loại chưa đi học / trường cho nghỉ / đang bảo lưu / chuyển cơ sở, biểu phí chưa nộp chỉ thu tháng đã học, không hoàn lại tiền ăn kỳ trước, học thêm sau tốt nghiệp, voucher Đại sứ. 28/12/2026 – trường chốt các điểm còn mở của quyết toán: bé đóng theo tháng hoàn 100%, còn nợ thì phiếu ghi số cần nộp thêm (2.10); TK mất cọc (2.12). 26/12/2026 – phiếu quyết toán nghỉ học, ra trường (2.10); theo dõi đặt cọc từng bé (2.7); ngày nghỉ dự kiến (2.2); hoàn bù ngày nghỉ nhập muộn (2.5). 25/12/2026 – mức học phí ngày sau ưu đãi làm tròn đến nghìn đồng như mức tháng; thêm kỳ đóng khác 3, 6, 12 tháng (2.2); ưu đãi đặc biệt không đúng gói thì theo chính sách hiện hành, ưu đãi trừ vào khoản nhập học (2.3); chuyển biểu phí nhập học thành học sinh (2.7); tài khoản và thuế MISA, nội dung chuyển khoản, CLB thứ 7 (2.12). 24/12/2026 chiều – thêm ưu đãi ghi bằng tiền (2.3). 24/12/2026 – theo yêu cầu của nhà trường: kỳ tháng thu đủ khoản, 3 phương án đóng, lần đóng đầu của bé mới, học phí đóng trước không trừ khoản khác (2.2); chương trình theo ngày đặt cọc, hạn tròn tháng theo mốc ngày 10 (2.3); ngày lễ cộng vào nghỉ có phép (2.5); khóa sổ, bỏ mục Số dư đầu kỳ (1.1, 1.2). 22/12/2026 – nhà trường quyết 3 điểm: bé đóng theo tháng (2.2), xe buýt theo tháng/nửa tháng đăng ký, hủy không tự hoàn (2.6), hạn nộp kỳ tháng 5 ngày làm việc (2.2), hoàn bán trú theo ngày ăn thực tế khi bảo lưu/nghỉ học (2.5). 21/12/2026 sáng – bản đầu. 21/12/2026 chiều – BGH chỉnh 8 điểm (quy trình xuất biểu phí sớm, PTT HS cũ KM 3,5tr, trần quý 15%, hoàn 60/70/80%, hóa đơn giảm doanh thu/cọc, Sổ quyết định riêng) → **chốt tạm làm quy tắc**. 21/12/2026 tối – quy trình xuất trước, điều chỉnh đúng kỳ ngày cuối tháng; Sổ quyết định gắn vào ưu đãi từng bé; trông muộn sau 18h30 tách 2 mức 200.000/300.000.

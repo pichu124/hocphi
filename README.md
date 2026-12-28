@@ -78,7 +78,7 @@ Dữ liệu là các **tài liệu JSON** đặt theo đường dẫn. Mỗi cơ
 | `cs/{coSo}/dongphuc/{id}` | Đồng phục đã giao: `ngay, ma, hh, ten, dvt, sl, gia, kyId` | |
 | `cs/{coSo}/khoaso/{id}` | Khóa sổ `ta_YYYY-MM` (tiền ăn), `ps_{kyId}` (phát sinh), `dp_{kyId}` (đồng phục): `khoa, lichSu[{viec, luc, lyDo, nguoi}]`. Đang khóa thì máy chủ từ chối ghi vào sổ | |
 | `cs/{coSo}/tuvan/{id}` | Phiếu biểu phí nhập học đã lưu: các ô đã nhập, gói `k`, số tiền lúc lưu `can`, `maHS` khi đã chuyển thành học sinh. Hồ sơ bé mang theo `phiNH[]` (khoản nộp 1 lần khi nhập học) | |
-| `cs/{coSo}/quyettoan/{maHS}` | Phiếu quyết toán: `loai` (nghi/ra), `ngayDon, ngayCuoi, ps, sua, them, trangThai` (nhap/chot), `kq` (số liệu lúc chốt), `truoc`, `lichSu`. Đã chốt thì máy chủ chỉ cho Chủ trường mở lại kèm lý do | |
+| `cs/{coSo}/quyettoan/{maHS}` | Phiếu quyết toán: `loai` (nghi/ra/chuadi/truong/baoluu/chuyen), `ngayDon, ngayCuoi, ngayNghi, tm, nm, thu, voucher, sua, them, trangThai` (nhap/chot), `kq` (số liệu lúc chốt), `truoc`, `lichSu`. Đã chốt thì máy chủ chỉ cho Chủ trường mở lại kèm lý do | |
 | `cs/{coSo}/lichsu/{id}` | Ngày "đã đóng HP đến" chuyển từ file Excel cũ (`ma, den`) | |
 
 Ngày lưu dạng chuỗi `YYYY-MM-DD`, tiền là số nguyên đồng.
