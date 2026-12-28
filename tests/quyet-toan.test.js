@@ -142,3 +142,8 @@ test('chuyển cơ sở: ngày chuyển là ngày học kế tiếp, nghỉ cu�
   const x = CA1(); Object.assign(x[2], { loai: 'chuyen', ngayDon: '', ngayCuoi: '2027-01-29', tm: {} }); const r = chay(...x);
   assert.deepEqual([r.ngayNghi, dg(r, 'A').tien, dg(r, 'B').tien], ['2027-02-01', 47250000, 44 * 85000]);
 });
+test('ngày lễ lệch giữa Sổ tiền ăn và lịch nghỉ: báo trường kiểm tra, kể cả khi sổ ghi 0', () => {
+  const canh = ta => { const x = CA1(); if (ta) x[3].tienan = ta; return chay(...x).warn.filter(t => /Lệch ngày lễ/.test(t)); };
+  assert.match(canh({ '2027-01': { cp: 0, kp: 0 } })[0], /Lệch ngày lễ tháng 01\/2027: lịch nghỉ có 1 ngày \(01\/01\), Sổ tiền ăn ghi 0 ngày.*Nhà trường kiểm tra lại/);
+  assert.deepEqual([canh({ '2027-01': { cp: 1 } }), canh()], [[], []]);
+});

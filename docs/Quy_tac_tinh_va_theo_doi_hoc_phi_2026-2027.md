@@ -189,7 +189,7 @@ Mỗi khoản trên phiếu có 3 cột: **Phụ huynh đã nộp (A)**, **Phí 
 
 - **Biểu phí chưa nộp:** chỉ thu học phí các tháng đã học và tiền ăn thực tế, các dòng khác giữ nguyên, cộng phí nộp muộn. Nộp một phần cũng tính như vậy, (A) ghi số đã nộp; nếu ra kết quả trường phải hoàn thì cần quyết định riêng mới chốt được.
 - **Tiền ăn:** chỉ quyết toán kỳ tiền ăn gần nhất, hoàn ngày nghỉ có phép, ngày lễ và các ngày sau ngày học cuối. Không hoàn lại kỳ trước đã trừ trong biểu phí. Báo sau khi đã nghỉ thì hoàn từ ngày báo; báo sau 7h00 thì từ hôm sau.
-- **Ngày lễ** lấy từ lịch nghỉ trong Cài đặt. Sổ tiền ăn tháng nào đã cộng lễ vào "có phép" thì lấy số lớn hơn, không cộng hai lần.
+- **Ngày lễ** lấy từ lịch nghỉ trong Cài đặt. Sổ tiền ăn ghi ít hơn số ngày lễ thì phần mềm báo lệch để Nhà trường kiểm tra, trong lúc chờ tạm tính theo lịch nghỉ; không cộng hai lần.
 - **Nghỉ ốm rồi nghỉ hẳn:** dòng riêng miễn 70% học phí các tháng ốm; các tháng này không tính vào số tháng còn lại.
 - **Nộp muộn:** tự đếm từ sau hạn nộp đến ngày nộp đủ, chưa nộp thì đến ngày học cuối. Mỗi ngày chỉ tính 1 lần dù nợ nhiều kỳ, trừ các ngày đã thu.
 - **Khoản phải thu khác:** trông muộn theo tháng, phí bảo lưu, PTT và học liệu của bé đóng theo tháng, CLB, đồng phục… mỗi khoản 1 dòng, chỉ ghi khoản chưa có trong biểu phí. "Khoản khác" phải ghi lý do.
@@ -198,7 +198,7 @@ Mỗi khoản trên phiếu có 3 cột: **Phụ huynh đã nộp (A)**, **Phí 
 - **Voucher Đại sứ 3.000.000đ** (HK, FLC): tính sau cùng, chỉ trừ vào số còn phải nộp, thừa không trả lại.
 - **Mất cọc** không được dùng để trừ nợ. Học phí, tiền ăn, đặt cọc được chuyển cho học sinh khác khi trả tiền.
 - **Quyết định riêng:** miễn, giảm %, giảm số tiền, đổi số lượng/đơn giá hoặc thêm dòng; phải có lý do, số QĐ, ngày ký, người duyệt; tự ghi vào Sổ quyết định riêng.
-- **Phiếu in** bỏ khoản bằng 0 và không nhắc khoản không hoàn. Trường trả tiền trong 7 ngày làm việc từ ngày ký; phụ huynh nộp thêm trong 5 ngày làm việc từ ngày gửi phiếu, quá hạn 50.000đ/ngày.
+- **Phiếu in** bỏ khoản bằng 0 và không nhắc khoản không hoàn. Trường trả tiền trong 7 ngày làm việc từ ngày ký; phụ huynh nộp thêm trong 5 ngày làm việc từ ngày gửi phiếu, quá hạn 50.000đ/ngày. Phần mềm chỉ nhắc số ngày và số tiền quá hạn, không tự cộng; Nhà trường quyết định thu hay không. Phiếu có mã QR chuyển khoản.
 - **Chốt phiếu** từ ngày sau ngày học cuối, khi các kỳ thu của bé đã chốt. Chốt xong thì khóa; chỉ Chủ trường mở lại, phải ghi lý do.
 - **Chuyển cơ sở** không phải quyết toán: chuyển nguyên số dư học phí, tiền ăn và đặt cọc; từ tháng chuyển tính theo phí cơ sở mới; không thu lại ghi danh, PTT, học liệu cả năm. Ngày chuyển là ngày học kế tiếp sau ngày học cuối ở cơ sở cũ.
 - **Học lại sau quyết toán:** tạo như học sinh mới, có ghi hồ sơ cũ. **Anh chị em nghỉ:** bé còn lại giữ ưu đãi hết kỳ đã đóng, phần mềm nhắc bỏ ở kỳ sau.
