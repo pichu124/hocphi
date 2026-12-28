@@ -275,3 +275,7 @@ test('ngày nghỉ có phép nhập muộn: hoàn đúng 1 lần ở kỳ sau', 
   let b = tinh('HK', 'Q2', {}, { tienan, cpDaHoan: { '2026-12': 1 } }); assert.deepEqual([b.cpMuon, b.hoanBT, b.cpThang['2026-12']], [2, 4 * 85000, 2]);
   b = tinh('HK', 'Q2', {}, { tienan, cpDaHoan: { '2026-12': 3 } }); assert.deepEqual([b.cpMuon, b.hoanBT], [0, 170000]);
 });
+test('quyết toán: bé đóng theo tháng hoàn 100% các tháng sau ngày nghỉ, không xét báo trước', () => {
+  const r = qt('HK', { nhapHoc: '2025-09-01' }, { ngayDon: '2027-01-20', ngayCuoi: '2027-01-29' }, { thang: cacThang('2027-01-01', 2, 1000000, 1) }); assert.equal(dongQT(r, 'A'), 1000000);
+  const ct = qt('HK', ...VD1).dong.find(x => x.k === 'A').ct; assert.deepEqual([ct.dong[0].n, ct.hoc[0].n, ct.du[0].n, ct.hoan[0].t], [6, 1, 5, 0.8]);
+});
