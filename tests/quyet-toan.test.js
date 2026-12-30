@@ -147,3 +147,8 @@ test('ngày lễ lệch giữa Sổ tiền ăn và lịch nghỉ: báo trường
   assert.match(canh({ '2027-01': { cp: 0, kp: 0 } })[0], /Lệch ngày lễ tháng 01\/2027: lịch nghỉ có 1 ngày \(01\/01\), Sổ tiền ăn ghi 0 ngày.*Nhà trường kiểm tra lại/);
   assert.deepEqual([canh({ '2027-01': { cp: 1 } }), canh()], [[], []]);
 });
+test('phí phát sinh tự thêm chưa vào biểu phí nào: thu trên phiếu, kèm mã để xuất hóa đơn', () => {
+  const c = { ...mau('HK'), phiPS: [{ ma: 'P1', ten: 'Dã ngoại', dvt: 'Lần', gia: 350000 }] };
+  const r = HP.quyetToan(HP.ctx(c, 'HK', { dau: '2027-01-01', cuoi: '2027-03-31' }), { ma: 'X', ngaySinh: '2023-03-01', nhapHoc: '2025-09-01', trangThai: 'Đang học', ky: 3 }, { loai: 'nghi', ngayCuoi: '2027-03-31', thu: [{ loai: 'x_P1', ten: 'Dã ngoại', sl: 1, gia: 350000 }] }, { no: 0, bp: [], ps: [{ x_P1: 2 }] });
+  assert.deepEqual([dg(r, 'KX_P1').tien, dg(r, 'KX_P1').hd[0].px, dg(r, 'T1').tien, dg(r, 'T1').hd[0].px], [-700000, 'P1', -350000, 'P1']);
+});

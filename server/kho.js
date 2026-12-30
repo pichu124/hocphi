@@ -11,7 +11,7 @@ const BANG = ['hs', 'lichsu', 'kythu', 'kyhs', 'sothu', 'tienan', 'phatsinh', 'd
 const VAI_TRO = { chu_truong: 'Chủ trường', ke_toan: 'Kế toán', quan_ly: 'Quản lý cơ sở', tuyen_sinh: 'Tuyển sinh' };
 // tuyển sinh chỉ thấy cài đặt phí (đã bỏ phần kế toán) và phiếu tư vấn, không thấy học sinh hay công nợ
 const SALE_XEM = ['cfg', 'tuvan'];
-const cfgSale = c => { const o = {}; for (const k in c) if (!/^(M_|ChuKy$|misaDV$|hangHoa$|TM\d$)/.test(k)) o[k] = c[k]; return o; };
+const cfgSale = c => { const o = {}; for (const k in c) if (!/^(M_|ChuKy$|misaDV$|phiPS$|hangHoa$|TM\d$)/.test(k)) o[k] = c[k]; return o; };
 const HAN_PHIEN = 12 * 3600e3;
 
 class LoiKho extends Error { constructor(ma, msg) { super(msg); this.ma = ma; } }

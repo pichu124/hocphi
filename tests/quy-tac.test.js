@@ -245,3 +245,53 @@ test('ngày nghỉ có phép nhập muộn: hoàn đúng 1 lần ở kỳ sau', 
   let b = tinh('HK', 'Q2', {}, { tienan, cpDaHoan: { '2026-12': 1 } }); assert.deepEqual([b.cpMuon, b.hoanBT, b.cpThang['2026-12']], [2, 4 * 85000, 2]);
   b = tinh('HK', 'Q2', {}, { tienan, cpDaHoan: { '2026-12': 3 } }); assert.deepEqual([b.cpMuon, b.hoanBT], [0, 170000]);
 });
+// ---- Yêu cầu 30/12/2026 ----
+test('trần ưu đãi đặc biệt khác nhau theo từng giai đoạn của bé', () => {
+  const db = [{ ma: 'A1', kt: 'pct', pct: .2, gd: 'Đặc biệt' }, { ma: 'A2', kt: 'pct', pct: .1, gd: 'Đặc biệt' }], h = { nhapHoc: '2026-07-01', hpGoc: 10000000, uuDai: db, capDB: .12,
+    tranGD: [{ tu: '2026-07-01', den: '2027-06-30', tran: .25 }, { tu: '2027-07-01', den: '2028-06-30', tran: .15 }, { tu: '2028-07-01', den: '2028-12-31', tran: '', so: 1 }] };
+  const f = d => HP.month(HP.ctx(mau('HK'), 'HK'), h, HP.toN(d), 3, false).fee;
+  assert.equal(f('2026-09-01'), 7500000); assert.equal(f('2027-06-01'), 7500000);    // 1 − 0,8 × 0,9 = 28% → trần 25%
+  assert.equal(f('2027-07-01'), 8500000);                                            // năm thứ 2: trần 15%
+  assert.equal(f('2028-08-01'), 8800000);                                            // giai đoạn không ghi trần: theo trần chung của bé 12%
+  assert.equal(f('2029-01-01'), 8800000);                                            // ngoài các giai đoạn
+  const het = { ...h, uuDai: db.map(u => ({ ...u, den: '2026-12-31' })) }, C = HP.ctx(mau('HK'), 'HK');
+  assert.equal(HP.month(C, het, HP.toN('2027-02-01'), 3, false).H, false);           // hết ưu đãi đặc biệt thì về chính sách hiện hành
+  assert.equal(HP.month(C, het, HP.toN('2027-02-01'), 3, false).fee, 10000000);
+});
+test('trần của chương trình theo năm học thứ 1, 2, 3 của bé, đếm từ ngày nhập học', () => {
+  const c = mau('HK'); c.chuongTrinh = [{ ma: 'CT', ten: 'CT', tran: .25, tran2: .15, items: [{ ud: 'S', gd: 'Đặc biệt', thang: 36 }] }]; c.dmUuDai.push({ ma: 'S', ten: 'S', pct: .3 });
+  const f = (d, x = {}) => HP.month(HP.ctx(c, 'HK'), { nhapHoc: '2026-02-15', ngayCoc: '2026-02-01', hpGoc: 10000000, ctMa: 'CT', ...x }, HP.toN(d), 3, false).fee;
+  assert.equal(f('2027-02-01'), 7500000); assert.equal(f('2027-03-01'), 8500000);    // nhập học sau ngày 10: năm thứ 1 hết tháng 2 năm sau
+  assert.equal(f('2028-06-01'), 8500000);                                            // năm 3 để trống: như năm 2
+  assert.equal(f('2027-03-01', { capDB: .2 }), 8000000);                             // trần riêng của bé vẫn được ưu tiên
+});
+test('biểu phí tách dòng khi trần đổi giữa kỳ dù ưu đãi giữ nguyên', () => {
+  const b = tinh('HK', 'Q3', { hpGoc: 10000000, uuDai: [{ ma: 'DB', kt: 'pct', pct: .3, gd: 'Đặc biệt' }], tranGD: [{ tu: '2026-07-01', den: '2026-07-31', tran: .25 }, { tu: '2026-08-01', den: '', tran: .15 }] });
+  assert.deepEqual(b.udDoan.map(d => d.chan), ['25%', '15%']); assert.equal(b.hp, 7500000 + 2 * 8500000);
+});
+test('ưu đãi anh chị em: hết hạn khi anh/chị/em được chọn ra trường hoặc nghỉ', () => {
+  const anh = { ma: 'A', ngaySinh: '2021-03-01', nhapHoc: '2023-09-01', trangThai: 'Đang học' }, h = { ma: 'X', trangThai: 'Đang học', ngaySinh: '2024-03-01', nhapHoc: '2025-09-01', hpGoc: 10000000, ky: 3, uuDai: [{ ma: 'ACE', ace: 'A' }] };
+  const f = (a, d, x = h) => HP.month(HP.ctx(mau('HK'), 'HK', {}, ma => ma === 'A' ? a : null), x, HP.toN(d), 3, false).fee;
+  assert.equal(f(anh, '2027-06-01'), 9000000); assert.equal(f(anh, '2027-07-01'), 10000000);          // anh ra trường 30/6/2027
+  const nghi = { ...anh, trangThai: 'Nghỉ học', raTruong: '2027-01-20' };
+  assert.equal(f(nghi, '2027-01-01'), 9000000); assert.equal(f(nghi, '2027-02-01'), 10000000);
+  assert.equal(f({ ...anh, nghiDuKien: '2027-01-20' }, '2027-02-01'), 10000000);
+  assert.equal(f(null, '2027-07-01'), 9000000);                                                         // không tìm thấy hồ sơ: không tự cắt
+  assert.equal(f(anh, '2027-03-01', { ...h, uuDai: [{ ma: 'ACE', ace: 'A', den: '2027-02-28' }] }), 10000000);   // có ngày kết thúc sớm hơn thì theo ngày sớm
+});
+test('bé tốt nghiệp trong thời gian của gói 6, 12 tháng: cảnh báo không tính được gói đó', () => {
+  const f = (ky, h = {}) => tinh('HK', 'Q1', { ky, ngaySinh: '2021-03-01', den: '2026-12-31', ...h }), co = b => b.warn.some(w => /không thể tính gói/.test(w));
+  assert.equal(f(12).thieuGoi, true); assert.equal(co(f(12)), true); assert.equal(f(12).O, 6);
+  assert.equal(f(6).thieuGoi, false); assert.equal(co(f(6)), false);                 // đủ đúng 6 tháng đến 30/6
+  assert.equal(f(3).thieuGoi, false); assert.equal(f(12, { ngaySinh: '2023-03-01' }).thieuGoi, false);
+  assert.equal(f(12, { dongTu: '2027-01-01', dongDen: '2027-06-30' }).thieuGoi, false);   // kỳ đóng khác đến ngày ra trường
+  assert.equal(tinh('HK', 'Q1', { ky: 6, den: '2027-02-28', raTruong: '2027-08-31' }).thieuGoi, false);   // đóng lệch quý 7 tháng nhưng vẫn thu đủ 6 tháng
+  assert.equal(tinh('HK', 'Q2', { ky: 6, ngaySinh: '2021-03-01', den: '2027-03-31' }).thieuGoi, true);
+});
+test('phí phát sinh tự thêm: số lượng × đơn giá, không có đơn giá thì nhập thẳng số tiền', () => {
+  const c = mau('HK'); c.phiPS = [{ ma: 'P1', ten: 'Dã ngoại', dvt: 'Lần', gia: 350000 }, { ma: 'P2', ten: 'Chụp ảnh', dvt: '', gia: 0 }];
+  const h = { ma: 'X', trangThai: 'Đang học', ngaySinh: '2023-03-01', hpGoc: 10500000, ky: 3, nhapHoc: '2025-09-01' }, C = HP.ctx(c, 'HK', { id: 'K', ten: 'K', dau: '2027-01-01', cuoi: '2027-03-31' });
+  const b = HP.billing(C, h, { phatsinh: [{ ma: 'X', kyId: 'K', x_P1: 2, x_P2: 150000, khac: 40000, khacND: 'Khác' }] }), b0 = HP.billing(C, h, {});
+  assert.deepEqual(b.phiThem.map(x => [x.ten, x.sl, x.gia, x.tien]), [['Dã ngoại', 2, 350000, 700000], ['Chụp ảnh', 1, 150000, 150000]]);
+  assert.deepEqual([b.khac, b.khacTay, b.phaiNop - b0.phaiNop], [890000, 40000, 890000]);
+});
