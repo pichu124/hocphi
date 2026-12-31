@@ -23,6 +23,7 @@ const fm = s => fd(s).slice(3);
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
 const safe = s => String(s).replace(/[^A-Za-z0-9_\-.~:@+]/g, '_').replace(/^\.+$/, '_');
 const todayS = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const boDau = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9 .\-]/g, ' ').replace(/ +/g, ' ').trim();   // chữ dùng cho tên file
 const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const KY = [1, 3, 6, 12];
 const toast = (t, ms = 2800) => { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', ms); };
@@ -1558,10 +1559,11 @@ VIEWS['bieu-phi'] = app => {
   if ($('#dichTen')) $('#dichTen').onclick = async () => { if (await nhapDich(thieu)) { inval(); render(true); } };
   if ($('#bChg')) $('#bChg').onchange = e => { S.f.bpChg = e.target.checked; render(true); };
   $$('.list a[data-ma]').forEach(a => a.onclick = e => { e.preventDefault(); S.bpSel = a.dataset.ma; render(true); });
-  if ($('#bpOne')) $('#bpOne').onclick = () => makePdf(K, [h], `Bieu_phi_${safe(h.ma)}_${K._id}.pdf`);
-  $('#bpAll').onclick = () => makePdf(K, list, `Bieu_phi_${S.coSo}_${K._id}${S.f.lop ? '_' + safe(S.f.lop) : ''}.pdf`);
+  if ($('#bpOne')) $('#bpOne').onclick = () => makePdf(K, [h], `Bieu phi ${tenKy(K)} be ${boDau(h.ten) || safe(h.ma)}.pdf`);
+  $('#bpAll').onclick = () => makePdf(K, list, `Bieu phi ${tenKy(K)} ${S.coSo}${S.f.lop ? ' ' + boDau(S.f.lop) : ''}.pdf`);
 };
 const vePdf = (to, prog) => window.VePdf.ve(to, t => { if (prog) prog.textContent = t; });
+const tenKy = K => boDau(String(K.ten).replace(/\//g, '.')).replace(/^[A-Z]/, x => x.toLowerCase());   // "Quý I.2027" → "quy I.2027"
 async function makePdf(K, list, name) {
   if (!dl) return toast('Trang này chưa tải file được ở chế độ xem hiện tại');
   const prog = $('#bpProg') || { set textContent(x) {} };
@@ -2082,7 +2084,7 @@ VIEWS['tu-van'] = app => {
   if ($('#tvGui')) $('#tvGui').onclick = () => saveFile(`Phieu_nhap_hoc_${S.coSo}_${todayS()}.json`, new Blob([JSON.stringify({ loai: 'hocphi-phieu-sale', coSo: S.coSo, luc: todayS(), docs: Object.fromEntries(P.map(x => [x._id, sachPhieu(x)])) })]));
   $$('[data-pm]').forEach(b => b.onclick = () => moPhieu(b.dataset.pm));
   $$('[data-px]').forEach(b => b.onclick = async () => { const x = S.tuvan[b.dataset.px]; if (x && await ask('Xóa phiếu của ' + x.ten, '<p>Xóa phiếu tư vấn này? Hồ sơ học sinh (nếu đã chuyển) vẫn giữ nguyên.</p>', 'Xóa')) { await del(`${base()}/tuvan/${x._id}`); if (T._id === x._id) delete T._id; render(true); } });
-  const pdf = async L => { if (!dl) return toast('Trang này chưa tải file được ở chế độ xem hiện tại'); thieuAnh.clear(); L.forEach(x => giayNhapHoc(T, x)); if (thieuAnh.size && duocDich() && !(await nhapDich([...thieuAnh], 'Lưu và tải PDF'))) return; try { await saveFile(`Bieu_phi_nhap_hoc_${safe(window.VietQR.khongDau(T.ten || 'hoc sinh moi').replace(/ /g, '_'))}_${L.map(x => x.so + 'T').join('_')}.pdf`, await vePdf(L.map(x => giayNhapHoc(T, x)), $('#tvProg'))); } catch (e) { toast('Không tạo được PDF: ' + e.message, 5000); } };
+  const pdf = async L => { if (!dl) return toast('Trang này chưa tải file được ở chế độ xem hiện tại'); thieuAnh.clear(); L.forEach(x => giayNhapHoc(T, x)); if (thieuAnh.size && duocDich() && !(await nhapDich([...thieuAnh], 'Lưu và tải PDF'))) return; try { await saveFile(`Bieu phi nhap hoc be ${boDau(T.ten) || 'moi'} ${L.map(x => x.so + 'T').join(' ')}.pdf`, await vePdf(L.map(x => giayNhapHoc(T, x)), $('#tvProg'))); } catch (e) { toast('Không tạo được PDF: ' + e.message, 5000); } };
   $('#tvP1').onclick = () => pdf([ch]); $('#tvP3').onclick = () => pdf(R);
 };
 
@@ -2259,7 +2261,7 @@ function phieuHTML(h, p, kq) {
   const cs = (S.cfg.coSo || {})[S.coSo] || {}, L = dongKQ(kq).filter(x => x.a || x.b), ra = p.loai === 'ra', hoan = kq.kq >= 0, cham = n => '…'.repeat(n), han = hanQT(p), nhan = p.nhanTen || p.nhanSTK, dau = t => t > 0 ? '+' + money(t) : t < 0 ? '−' + money(-t) : '0', tA = L.reduce((s, x) => s + x.a, 0), tB = L.reduce((s, x) => s + x.b, 0);
   const bao = p.loai === 'chuadi' || !p.ngayDon || !kq.ngayNghi ? '' : kq.duBao ? ' (báo trước đủ 30 ngày)' : kq.soBao > 0 ? ` (báo trước ${kq.soBao} ngày)` : ' (báo sau khi nghỉ)', dong = [['Họ tên bé', h.ten], ['Cơ sở', cs.ten || TEN_CS[S.coSo]], ['Lớp', h.lop], ['Ngày nhập học', fd(h.nhapHoc)], ['Phụ huynh', h.tenKH], [p.nghiNgang ? 'Ngày báo nghỉ' : 'Ngày nhận đơn', fd(p.ngayDon)], ['Lý do nghỉ', p.lyDoNghi || (p.loai === 'truong' ? 'Nhà trường cho nghỉ' : '')], ['Ngày học cuối', p.loai === 'chuadi' ? 'chưa đi học' : fd(p.ngayCuoi) + bao]];
   const qd = x => { if (!x.sua) return ''; const s = `QĐ số ${x.sua.qd || '…'}${x.sua.ngayKy ? ` ngày ${fd(x.sua.ngayKy)}` : ''}`; return x.k === 'G' ? `Nhà trường ${x.tien ? `hỗ trợ hoàn ${money(x.tien)}` : 'không hoàn'} theo ${s}${x.b ? `. Phần không hoàn: ${money(x.b)}` : ''}` : `Theo ${s}`; };
-  const boDau = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9 .\-]/g, ' ').replace(/ +/g, ' ').trim(), viec = ra ? 'quyet toan ra truong' : 'quyet toan nghi hoc', nd = [`${boDau(h.ten)} ${boDau(h.lop)} ${viec}`, `${boDau(h.ten)} ${viec}`].find(x => x.length <= 50) || `${boDau(h.ten).slice(0, 49 - viec.length)} ${viec}`, q = hoan ? null : maQR(-kq.kq, nd);
+  const viec = ra ? 'quyet toan ra truong' : 'quyet toan nghi hoc', nd = [`${boDau(h.ten)} ${boDau(h.lop)} ${viec}`, `${boDau(h.ten)} ${viec}`].find(x => x.length <= 50) || `${boDau(h.ten).slice(0, 49 - viec.length)} ${viec}`, q = hoan ? null : maQR(-kq.kq, nd);
   return `<div class="paper bp qt">${dauTruong()}<h1>PHIẾU QUYẾT TOÁN ${ra ? 'RA TRƯỜNG' : 'NGHỈ HỌC'}</h1>${p.trangThai === 'chot' ? '' : '<div class="qt-nhap">BẢN NHÁP, CHƯA CHỐT</div>'}
   <div class="qt-tin">${dong.map(([t, v]) => `<div>${t}: <b>${esc(v || '')}</b></div>`).join('')}</div>
   <div class="qt-kq"><span>${hoan ? 'NHÀ TRƯỜNG HOÀN LẠI PHỤ HUYNH' : 'PHỤ HUYNH CẦN NỘP THÊM'}</span><b>${money(Math.abs(kq.kq))}đ</b></div>
