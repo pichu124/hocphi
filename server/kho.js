@@ -67,11 +67,11 @@ function moKho(file) {
   }
 
   function duocXem(u, coSo) { if (!u.coSo.includes(coSo)) throw new LoiKho(403, 'Tài khoản không có quyền ở cơ sở này'); }
-  // kế toán được thêm dòng mới vào danh mục ưu đãi, không được sửa gì khác trong Cài đặt
+  // kế toán được thêm dòng mới vào danh mục ưu đãi và ghi tên tiếng Anh cho biểu phí, không được sửa gì khác trong Cài đặt
   function chiThemUuDai(cu, moi) {
     if (!cu || !moi) return false; const a = cu.dmUuDai || [], b = moi.dmUuDai || [];
-    const con = o => { const { dmUuDai, ...x } = o; return Object.keys(x).sort().map(k => k + JSON.stringify(x[k])).join(); };
-    return Array.isArray(b) && b.length > a.length && con(cu) === con(moi) && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i]));
+    const con = o => { const { dmUuDai, tuDien, ...x } = o; return Object.keys(x).sort().map(k => k + JSON.stringify(x[k])).join(); };
+    return Array.isArray(b) && (b.length > a.length || (b.length === a.length && JSON.stringify(cu.tuDien) !== JSON.stringify(moi.tuDien))) && con(cu) === con(moi) && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i]));
   }
   /* Khóa sổ: khoaso/ta_YYYY-MM (tiền ăn), ps_<kỳ> (phát sinh), dp_<kỳ> (đồng phục) = {khoa, lichSu:[{viec, luc, lyDo}]}.
      Đang khóa thì không ai ghi được vào sổ; mở lại phải có lý do; lịch sử khóa/mở không xóa được. */

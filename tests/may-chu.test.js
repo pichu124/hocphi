@@ -78,7 +78,11 @@ test('kế toán chỉ được thêm tên ưu đãi, không sửa được ph�
   const them = { ...c, dmUuDai: [...c.dmUuDai, { ma: 'MOI', ten: 'Mới', pct: 0.05 }] };
   assert.equal((await ghi(kt, 'cfg/FLC', { ...them, PhiNopMuon: 1 }, d.rev))[0], 403);
   assert.equal((await ghi(kt, 'cfg/FLC', { ...c, dmUuDai: [{ ...c.dmUuDai[0], pct: 0.9 }, ...them.dmUuDai.slice(1)] }, d.rev))[0], 403);
-  assert.equal((await ghi(kt, 'cfg/FLC', them, d.rev))[0], 200);
+  const r = await ghi(kt, 'cfg/FLC', them, d.rev); assert.equal(r[0], 200);
+  const dich = { ...them, tuDien: [{ vi: 'Mới', en: 'New' }] };
+  assert.equal((await ghi(kt, 'cfg/FLC', { ...dich, PhiNopMuon: 1 }, r[1].rev))[0], 403);
+  assert.equal((await ghi(kt, 'cfg/FLC', { ...dich, dmUuDai: [{ ...c.dmUuDai[0], pct: 0.9 }, ...them.dmUuDai.slice(1)] }, r[1].rev))[0], 403);
+  assert.equal((await ghi(kt, 'cfg/FLC', dich, r[1].rev))[0], 200);
 });
 test('hai người sửa cùng lúc: người sau bị từ chối; nhật ký giữ trước–sau', async () => {
   const kt = (await vao('ktoan')).ck, chu = (await vao('chu')).ck; const p = 'cs/FLC/hs/Z';
