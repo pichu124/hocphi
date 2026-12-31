@@ -6,7 +6,7 @@ const { moKho, LoiKho, CO_SO, VAI_TRO, HAN_PHIEN } = require('./kho.js');
 const { mau } = require('./cai-dat-mau.js');
 
 const WEB = path.join(__dirname, '..', 'web');
-const LOAI = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
+const LOAI = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
 const MAX = 5 * 1024 * 1024;
 const CHUNG = {
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY',
