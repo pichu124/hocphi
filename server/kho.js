@@ -70,8 +70,10 @@ function moKho(file) {
   // kế toán được thêm dòng mới vào danh mục ưu đãi và ghi tên tiếng Anh cho biểu phí, không được sửa gì khác trong Cài đặt
   function chiThemUuDai(cu, moi) {
     if (!cu || !moi) return false; const a = cu.dmUuDai || [], b = moi.dmUuDai || [];
-    const con = o => { const { dmUuDai, tuDien, ...x } = o; return Object.keys(x).sort().map(k => k + JSON.stringify(x[k])).join(); };
-    return Array.isArray(b) && (b.length > a.length || (b.length === a.length && JSON.stringify(cu.tuDien) !== JSON.stringify(moi.tuDien))) && con(cu) === con(moi) && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i]));
+    const con = o => { const { dmUuDai, tuDien, ...x } = o; return JSON.stringify(Object.keys(x).sort().map(k => [k, x[k]])); };
+    if (!Array.isArray(b)) return false; const ma = b.map(x => laObj(x) ? String(x.ma || '').trim() : ''), daCo = new Set(ma.slice(0, a.length));
+    for (const m of ma.slice(a.length)) { if (!m || daCo.has(m)) return false; daCo.add(m); }   // trùng mã là đổi mức ưu đãi có sẵn
+    return (b.length > a.length || (b.length === a.length && JSON.stringify(cu.tuDien) !== JSON.stringify(moi.tuDien))) && con(cu) === con(moi) && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i]));
   }
   /* Khóa sổ: khoaso/ta_YYYY-MM (tiền ăn), ps_<kỳ> (phát sinh), dp_<kỳ> (đồng phục) = {khoa, lichSu:[{viec, luc, lyDo}]}.
      Đang khóa thì không ai ghi được vào sổ; mở lại phải có lý do; lịch sử khóa/mở không xóa được. */
@@ -118,7 +120,9 @@ function moKho(file) {
     if (bang === 'cfg' && !chiThemUuDai((doc(p) || {}).data, data)) throw new LoiKho(403, 'Chỉ Chủ trường được sửa Cài đặt');
     if (data === null && ['hs', 'sothu', 'lichsu', 'tienan'].includes(bang)) throw new LoiKho(403, 'Chỉ Chủ trường được xóa mục này');
     const chot = kyId => ((doc(`cs/${coSo}/kythu/${kyId}`) || {}).data || {}).trangThai === 'chot';
-    if (bang === 'kythu' && chot(id)) throw new LoiKho(403, 'Kỳ đã chốt, chỉ Chủ trường được mở lại hoặc sửa');
+    // kỳ đã chốt vẫn được ghi lại lần xuất biểu phí, ngoài ra không sửa gì
+    const boXuat = o => { const { daXuat, ngayXuat, ...x } = o || {}; return JSON.stringify(Object.keys(x).sort().map(k => [k, x[k]])); };
+    if (bang === 'kythu' && chot(id) && !(data && boXuat(data) === boXuat(doc(p).data))) throw new LoiKho(403, 'Kỳ đã chốt, chỉ Chủ trường được mở lại hoặc sửa');
     // chốt bổ sung bé mới thì được, sửa/xóa biểu phí đã chốt thì không
     if (bang === 'kyhs' && chot(id.split('__')[0]) && doc(p)) throw new LoiKho(403, 'Biểu phí đã chốt, chỉ Chủ trường được sửa');
     if (bang === 'phatsinh' && chot(id.split('__')[0])) throw new LoiKho(403, 'Kỳ đã chốt, không sửa được phát sinh');
@@ -198,8 +202,9 @@ function moKho(file) {
       fs.mkdirSync(thuMuc, { recursive: true, mode: 0o700 });
       const f = path.join(thuMuc, `hocphi-${new Date().toISOString().replace(/[:.]/g, '-')}.db`);
       db.prepare('VACUUM INTO ?').run(f); fs.chmodSync(f, 0o600);
-      const cu = fs.readdirSync(thuMuc).filter(x => /^hocphi-.*\.db$/.test(x)).sort();
-      cu.slice(0, Math.max(0, cu.length - giu)).forEach(x => fs.unlinkSync(path.join(thuMuc, x)));
+      // giữ bản cuối của mỗi ngày trong `giu` ngày gần nhất và vài bản mới nhất; máy khởi động lại liên tục cũng không đẩy mất bản cũ
+      const cu = fs.readdirSync(thuMuc).filter(x => /^hocphi-.*\.db$/.test(x)).sort(), ngay = x => x.slice(7, 17), moc = new Date(Date.now() - (giu - 1) * 864e5).toISOString().slice(0, 10), moi = cu.length - Math.min(giu, 10);
+      cu.forEach((x, i) => { if (i < moi && (ngay(x) < moc || ngay(x) === ngay(cu[i + 1]))) fs.unlinkSync(path.join(thuMuc, x)); });
       return f;
     },
     dong: () => db.close(),

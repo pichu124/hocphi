@@ -71,7 +71,7 @@ Dữ liệu là các **tài liệu JSON** đặt theo đường dẫn. Mỗi cơ
 |---|---|---|
 | `cfg/{coSo}` | Cài đặt của cơ sở: năm học, đơn giá (`coSo.{cs}.tienAn, dgNgay, pttMoi, hlMoi`), `PTT_Cu/HL_Cu/PTT_Thang/HL_Thang`, `chinhSach[]` (gói 3/6/12 tháng: % giảm, trần, số ưu đãi tối đa), `phiPS[]` (phí phát sinh tự thêm), `dmUuDai[]` (danh mục ưu đãi + số QĐ; mức theo `kt`: `pct` dùng `pct`, `giam` / `con` dùng `tien`; mã không được trùng), `chuongTrinh[]`, `ngayLe[]`, `hangHoa[]` (đồng phục), `tuDien[]` (`vi`, `en`: tên tiếng Anh trên biểu phí), phí trông muộn `TM*`, mã MISA `M_*`, làm tròn `LamTron` | 1 tài liệu / cơ sở |
 | `cs/{coSo}/hs/{maHS}` | Hồ sơ + học phí từng bé: `nn` (`en` = biểu phí tiếng Anh), `ma, ten, lop, ngaySinh, nhapHoc, raTruong, trangThai` (Đang học / Bảo lưu / Nghỉ học), `blTu/blDen`, `uuDai[].ace` (mã anh/chị/em đi kèm), `tranGD[]` (trần theo giai đoạn), `hpGoc, ky` (gói đóng 1/3/6/12, trống = chưa đăng ký), `dongTu/dongDen/dongGoi` (kỳ đóng khác: đóng 1 lần đến hết 1 tháng tự chọn, ưu đãi xét như gói nào), `uuDai[]` (mã, %, từ–đến, số QĐ, ngày ký, người duyệt, ghi chú), `qdKhac[]`, trần riêng `capChung/nChung/capDB/nDB`, `hpCoDinh`, `xeBus, busTu, busDen` (đi xe từ–đến), `busHoan` (`co` = trường duyệt hoàn khi hủy), số dư đầu kỳ `hpDenDau, soDuDau, soDuNote`, `soDuLa` (`hp` = học phí đóng trước, không trừ khoản khác / `thua`), `ngayCoc`, `ctNhom[]`, `ctNgoaiLe`, `kyPTT/pttThang/hlThang`, thông tin hóa đơn `maKH, tenKH, diaChi, sdt` | mã học sinh |
-| `cs/{coSo}/kythu/{id}` | Kỳ thu: `ten, dau, cuoi, hanNop, truocTu/truocDen` (quý trước để hoàn bán trú), `trangThai` (nhap/chot), `loai: 'thang'` nếu là kỳ tháng (id `T202702`), `chonKy{maHS: 3/6/12/'PA'}` (gói chọn riêng kỳ này), `daXuat{maHS:{tien,ngay,lan}}` (đã gửi biểu phí lần mấy, số bao nhiêu) | `K202701`… |
+| `cs/{coSo}/kythu/{id}` | Kỳ thu: `ten, dau, cuoi, hanNop, truocTu/truocDen` (quý trước để hoàn bán trú), `trangThai` (nhap/chot), `loai: 'thang'` nếu là kỳ tháng (id `T202702`), `chonKy{maHS: 3/6/12/'PA'}` (gói chọn riêng kỳ này), `daXuat{maHS:{tien,ngay,lan,pa,paSo,dcNgay}}` (đã gửi biểu phí lần mấy, số bao nhiêu; `pa/paSo` khi gửi 3 phương án, `dcNgay` là ngày điều chỉnh gần nhất) | `K202701`… |
 | `cs/{coSo}/kyhs/{kyId}__{maHS}` | **Biểu phí đã chốt** của 1 bé trong 1 kỳ (ảnh chụp cố định kết quả `billing`, kèm `noTruoc, ngayChot`). Sau khi chốt, sửa hồ sơ không làm đổi số kỳ này | |
 | `cs/{coSo}/sothu/{id}` | Khoản đã thu: `ngay, ma, tien, hinhThuc, kyId` (`'DAU'` = trả nợ đầu kỳ), `note, nguon` | |
 | `cs/{coSo}/tienan/{maHS}` | Sổ ăn: `months{'YYYY-MM': {cp, kp, an, note}}` (ngày nghỉ có phép / không phép / ăn thực tế) | mã học sinh |
@@ -91,7 +91,7 @@ Ngày lưu dạng chuỗi `YYYY-MM-DD`, tiền là số nguyên đồng.
 | Vai trò | Được làm |
 |---|---|
 | `chu_truong` | Mọi việc ở các cơ sở được giao |
-| `ke_toan` | Ghi mọi mục, trừ Cài đặt (chỉ được thêm tên ưu đãi mới vào danh mục). Không xóa hồ sơ, khoản thu, sổ ăn. Không mở lại hay sửa kỳ, phiếu quyết toán đã chốt (chỉ được chốt bổ sung bé mới) |
+| `ke_toan` | Ghi mọi mục, trừ Cài đặt (chỉ được thêm tên ưu đãi mới vào danh mục). Không xóa hồ sơ, khoản thu, sổ ăn. Không mở lại hay sửa kỳ, phiếu quyết toán đã chốt (chỉ được chốt bổ sung bé mới và ghi lần xuất biểu phí) |
 | `quan_ly` | Xem tất cả, chỉ ghi và khóa Sổ tiền ăn |
 | `tuyen_sinh` | Chỉ thấy trang Biểu phí nhập học; đọc cài đặt phí (không có phần MISA, chữ ký) và phiếu tư vấn, chỉ ghi phiếu tư vấn. Không xem được học sinh, công nợ |
 
@@ -101,7 +101,7 @@ Ngày lưu dạng chuỗi `YYYY-MM-DD`, tiền là số nguyên đồng.
 
 ## 7. Sao lưu
 
-Máy chủ tự sao lưu lúc khởi động và mỗi 24 giờ vào `du-lieu/sao-luu/` (Docker: volume `du-lieu`, lấy ra bằng `docker compose cp app:/du-lieu/sao-luu ./sao-luu`), giữ 30 bản. **Vẫn phải tự chép ra ngoài VPS**, vì hỏng VPS là mất cả hai. Cài bằng `may-chu/hocphi.sh` thì dùng `hocphi lay-sao-luu` và `hocphi khoi-phuc`. Khôi phục tay: dừng app, xóa `hocphi.db-wal` và `hocphi.db-shm`, chép bản sao lưu đè lên `hocphi.db`, chạy lại. Mỗi quý nên thử khôi phục 1 lần. Không đưa file này lên GitHub.
+Máy chủ tự sao lưu lúc khởi động và mỗi 24 giờ vào `du-lieu/sao-luu/` (Docker: volume `du-lieu`, lấy ra bằng `docker compose cp app:/du-lieu/sao-luu ./sao-luu`), giữ bản của 30 ngày gần nhất và luôn giữ ít nhất 10 bản mới nhất. **Vẫn phải tự chép ra ngoài VPS**, vì hỏng VPS là mất cả hai. Cài bằng `may-chu/hocphi.sh` thì dùng `hocphi lay-sao-luu` và `hocphi khoi-phuc`. Khôi phục tay: dừng app, xóa `hocphi.db-wal` và `hocphi.db-shm`, chép bản sao lưu đè lên `hocphi.db`, chạy lại. Mỗi quý nên thử khôi phục 1 lần. Không đưa file này lên GitHub.
 
 ## 8. Chuyển dữ liệu từ bản claude.ai
 

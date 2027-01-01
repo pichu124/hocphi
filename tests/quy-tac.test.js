@@ -295,3 +295,14 @@ test('phí phát sinh tự thêm: số lượng × đơn giá, không có đơn 
   assert.deepEqual(b.phiThem.map(x => [x.ten, x.sl, x.gia, x.tien]), [['Dã ngoại', 2, 350000, 700000], ['Chụp ảnh', 1, 150000, 150000]]);
   assert.deepEqual([b.khac, b.khacTay, b.phaiNop - b0.phaiNop], [890000, 40000, 890000]);
 });
+test('làm tròn: số lẻ của máy tính không làm mất 1.000đ', () => {
+  assert.equal(HP.round(9000000 * 0.95 * 0.91, -3), 7781000); assert.equal(HP.round(232499.99999999997, -3), 233000);
+  assert.equal(HP.round(1.005 * 1000 * 500, -3), 503000); assert.equal(HP.round(-2500, -3), -3000);
+});
+test('biểu phí không có dòng học phí 0đ: tổng số lượng × đơn giá = học phí', () => {
+  for (const nhapHoc of ['2027-02-27', '2027-02-28', '2027-01-30', '2027-01-15']) for (const ky of [3, 6, 12]) {
+    const b = tinh('HK', 'Q1', { ky, nhapHoc });
+    assert.ok(b.hpLines.every(l => l.qty > 0 && l.amount > 0), nhapHoc);
+    assert.equal(b.hpLines.reduce((s, l) => s + l.qty * l.price, 0), b.hp, nhapHoc);
+  }
+});

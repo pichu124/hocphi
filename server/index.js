@@ -106,9 +106,8 @@ if (require.main === module) {
   const kho = moKho(path.join(thuMuc(), 'hocphi.db')); khoiTao(kho);
   if (!kho.dsNguoi().length) console.log('Chưa có tài khoản nào. Tạo bằng:\n  node server/quan-tri.js tao <tên-đăng-nhập> "<Họ tên>" chu_truong FLC,HK,KM');
   const saoLuu = () => { try { console.log('Đã sao lưu:', kho.saoLuu(path.join(thuMuc(), 'sao-luu'))); } catch (e) { console.error('SAO LƯU LỖI:', e.message); } };
-  saoLuu(); setInterval(saoLuu, 24 * 3600e3).unref();
   const cong = +process.env.PORT || 3000, may = process.env.HOST || '127.0.0.1';
-  const sv = taoMayChu(kho).listen(cong, may, () => console.log(`Học phí chạy tại http://${may}:${cong}`));
+  const sv = taoMayChu(kho).listen(cong, may, () => { console.log(`Học phí chạy tại http://${may}:${cong}`); saoLuu(); setInterval(saoLuu, 24 * 3600e3).unref(); });   // mở được cổng rồi mới sao lưu
   for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { sv.close(() => { kho.dong(); process.exit(0); }); sv.closeAllConnections(); });
 }
 module.exports = { taoMayChu, khoiTao, thuMuc };

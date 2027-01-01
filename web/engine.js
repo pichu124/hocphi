@@ -12,7 +12,8 @@
   const netdays = (a, b) => { if (b < a) return 0; let c = 0; for (let x = a; x <= b; x++) if (wd(x) < 6) c++; return c; };
   const monthsBetween = (a, b) => { const [y1, m1] = ymd(a), [y2, m2] = ymd(b); return (y2 - y1) * 12 + m2 - m1; };
   const yearsDiff = (a, b) => { const [y1, m1, d1] = ymd(a), [y2, m2, d2] = ymd(b); let y = y2 - y1; if (m2 < m1 || (m2 === m1 && d2 < d1)) y--; return y; };
-  const round = (x, p) => { const f = Math.pow(10, -p); return Math.sign(x) * Math.round(Math.abs(x) / f) * f; };
+  // bỏ đuôi số lẻ của máy tính (502.499,99999… là 502.500) rồi mới làm tròn
+  const round = (x, p) => { const f = Math.pow(10, -p); return Math.sign(x) * Math.round(Math.round(Math.abs(x) * 100) / 100 / f) * f; };
   const num = v => (v === '' || v == null || isNaN(+v)) ? 0 : +v;
   const FAR = mk(2099, 12, 31), PAST = mk(2000, 1, 1);
 
@@ -272,6 +273,7 @@
     // nhóm dòng học phí theo mức
     out.hpLines = [];
     for (const m of out.months) {
+      if (!m.amount) continue;   // nhập học rơi vào cuối tuần cuối tháng: không có ngày học nào, không in dòng 0đ
       const isDay = m.days > 0;
       const last = out.hpLines[out.hpLines.length - 1];
       if (!isDay && last && !last.day && last.price === m.fee) { last.qty++; last.den = eom(m.E); last.amount += m.amount; }

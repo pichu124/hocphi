@@ -154,12 +154,15 @@ khoi_phuc() {
   da_cai; [ -f "${1:-}" ] || { ls -1 "$DL/sao-luu" 2>/dev/null || true; loi "Ghi rõ file cần khôi phục, ví dụ: sudo hocphi khoi-phuc $DL/sao-luu/<tên file>"; }
   local t="$DL/khoi-phuc-tam.db" giu x; giu="$DL/truoc-khoi-phuc-$(date +%Y%m%d-%H%M%S)"
   install -m 600 -o "$TK" -g "$TK" "$1" "$t"
-  if ! chay node -e 'const {DatabaseSync}=require("node:sqlite");const d=new DatabaseSync(process.argv[1]);if(d.prepare("PRAGMA integrity_check").get().integrity_check!=="ok")throw 1;d.prepare("SELECT count(*) FROM tai_lieu").get();d.prepare("SELECT count(*) FROM nguoi_dung").get();d.close()' "$t" 2>/dev/null; then rm -f "$t"; loi "File này không phải bản sao lưu học phí hoặc đã hỏng. Chưa đổi gì."; fi
+  if ! chay node -e 'const {DatabaseSync}=require("node:sqlite");const d=new DatabaseSync(process.argv[1]);if(d.prepare("PRAGMA integrity_check").get().integrity_check!=="ok")throw 1;d.prepare("SELECT count(*) FROM tai_lieu").get();d.prepare("SELECT count(*) FROM nguoi_dung").get();d.exec("DELETE FROM phien");d.close()' "$t" 2>/dev/null; then rm -f "$t"; loi "File này không phải bản sao lưu học phí hoặc đã hỏng. Chưa đổi gì."; fi
   systemctl stop hocphi; install -d -m 700 -o "$TK" -g "$TK" "$giu"
   for x in hocphi.db hocphi.db-wal hocphi.db-shm; do [ ! -e "$DL/$x" ] || mv "$DL/$x" "$giu/"; done
   rm -f "$t-wal" "$t-shm"; mv "$t" "$DL/hocphi.db"
   bat_lai || loi "App không lên sau khi khôi phục. Dữ liệu trước đó còn nguyên ở $giu"
-  echo "✔ Đã khôi phục. Dữ liệu trước đó giữ ở $giu"
+  echo "✔ Đã khôi phục, mọi người phải đăng nhập lại. Dữ liệu trước đó giữ ở $giu"
+  echo; echo "Tài khoản và mật khẩu cũng trở về thời điểm sao lưu. Kiểm tra danh sách dưới đây,"
+  echo "người đã nghỉ việc thì khóa lại: sudo hocphi khoa <tên-đăng-nhập>"
+  quan_tri danh-sach || true
 }
 
 chinh() {

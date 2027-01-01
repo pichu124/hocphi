@@ -147,3 +147,26 @@ test('phiếu quyết toán: thiếu quyết định thì không chốt được
   assert.equal((await ghi(chu, P, { ...c, ngayCuoi: '2027-01-09' }, rev()))[0], 403); assert.equal((await ghi(chu, P, { ...c, trangThai: 'nhap' }, rev()))[0], 400);
   assert.equal((await ghi(chu, P, { ...c, trangThai: 'nhap', kq: null, lichSu: [...c.lichSu, { viec: 'Mở lại phiếu', lyDo: 'nhập nhầm' }] }, rev()))[0], 200);
 });
+test('sao lưu dọn theo ngày: khởi động lại nhiều lần không đẩy mất bản của các ngày trước', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'hp-')), nay = Date.now(), ten = (ngay, gio) => `hocphi-${new Date(nay - ngay * 864e5).toISOString().slice(0, 10)}T${gio}-00-00-000Z.db`;
+  for (let i = 1; i <= 40; i++) for (const g of ['01', '02']) fs.writeFileSync(path.join(d, ten(i, g)), 'x');
+  for (let i = 0; i < 35; i++) kho.saoLuu(d), Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2);
+  const L = fs.readdirSync(d);
+  for (let i = 1; i < 30; i++) { assert.ok(L.includes(ten(i, '02')), 'mất bản ngày ' + i); assert.ok(!L.includes(ten(i, '01')), 'thừa bản ngày ' + i); }
+  assert.ok(!L.includes(ten(35, '02'))); assert.ok(L.length <= 45, String(L.length)); fs.rmSync(d, { recursive: true });
+});
+test('kế toán thêm ưu đãi: dòng mới phải có mã và không trùng mã', async () => {
+  const kt = (await vao('ktoan')).ck, d = kho.doc('cfg/FLC'), them = (...x) => ({ ...d.data, dmUuDai: [...d.data.dmUuDai, ...x] }), ma = d.data.dmUuDai[0].ma;
+  assert.equal((await ghi(kt, 'cfg/FLC', them({ ten: 'Không mã', pct: 0.1 }), d.rev))[0], 403);
+  assert.equal((await ghi(kt, 'cfg/FLC', them({ ma, ten: 'Trùng', pct: 1 }), d.rev))[0], 403);
+  assert.equal((await ghi(kt, 'cfg/FLC', them({ ma: 'MOI1', ten: 'a' }, { ma: 'MOI1', ten: 'b' }), d.rev))[0], 403);
+  assert.equal((await ghi(kt, 'cfg/FLC', them({ ma: 'MOI1', ten: 'a', pct: 0.1 }), d.rev))[0], 200);
+});
+test('kỳ đã chốt: kế toán chỉ ghi lại được lần xuất biểu phí', async () => {
+  const kt = (await vao('ktoan')).ck, p = 'cs/FLC/kythu/KX', d = { ten: 'Quý X', dau: '2027-01-01', cuoi: '2027-03-31', trangThai: 'chot' }; kho.napNhieu({ [p]: d }, 'thu');
+  const rev = () => kho.doc(p).rev;
+  assert.equal((await ghi(kt, p, { ...d, daXuat: { A: { tien: 1 } }, ngayXuat: '2027-01-02' }, rev()))[0], 200);
+  assert.equal((await ghi(kt, p, { ...d, trangThai: 'nhap' }, rev()))[0], 403);
+  assert.equal((await ghi(kt, p, { ...d, cuoi: '2027-04-30', daXuat: {} }, rev()))[0], 403);
+  assert.equal((await ghi(kt, p, null, rev()))[0], 403);
+});

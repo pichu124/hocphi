@@ -65,7 +65,7 @@ Dữ liệu nằm ở nhiều máy tính thì mỗi lần nạp chỉ được c
 
 ## 6. Sao lưu
 
-App tự sao lưu mỗi lần khởi động và mỗi 24 giờ vào `/var/lib/hocphi/sao-luu`, giữ 30 bản gần nhất. Các bản này **nằm cùng ổ với dữ liệu gốc**, ổ hỏng là mất cả hai. Mỗi tuần lấy một bản về máy tính của trường:
+App tự sao lưu mỗi lần khởi động và mỗi 24 giờ vào `/var/lib/hocphi/sao-luu`, giữ bản của 30 ngày gần nhất và luôn giữ ít nhất 10 bản mới nhất. Các bản này **nằm cùng ổ với dữ liệu gốc**, ổ hỏng là mất cả hai. Mỗi tuần lấy một bản về máy tính của trường:
 
 ```bash
 sudo hocphi lay-sao-luu          # in ra đường dẫn file, VD /home/<tài-khoản>/hocphi-20270104-0800.db
@@ -73,7 +73,7 @@ sudo hocphi lay-sao-luu          # in ra đường dẫn file, VD /home/<tài-kh
 
 rồi từ PowerShell: `scp <tài-khoản>@<IP>:hocphi-*.db $HOME\Documents\`, xong xóa bản ở thư mục nhà trên VPS. Lịch đẩy bản sao tự động của app khác trên cùng máy **không** gồm app này.
 
-Khôi phục: `sudo hocphi khoi-phuc <file.db>`. Dữ liệu ngay trước đó được giữ lại, không xóa.
+Khôi phục: `sudo hocphi khoi-phuc <file.db>`. Dữ liệu ngay trước đó được giữ lại, không xóa. Khôi phục xong mọi người phải đăng nhập lại; tài khoản quay về như lúc sao lưu nên xem danh sách in ra và khóa lại người đã nghỉ.
 
 ## 7. Gỡ khỏi máy
 

@@ -29,6 +29,7 @@
 
   async function dongBo(c) {
     const T = coSoTai.get(c); const r = await goi('GET', `/api/thay-doi?coSo=${c}&tu=${T.rev}`); const doi = [];
+    if (r.rev < T.rev) { location.reload(); return; }   // máy chủ vừa khôi phục bản sao lưu: tải lại từ đầu
     for (const d of r.docs) {
       const co = kho.get(d.path);
       if (cho.has(d.path) || (co && co.rev >= d.rev)) continue;

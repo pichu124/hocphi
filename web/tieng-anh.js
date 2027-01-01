@@ -9,7 +9,7 @@
   const thang = s => String(s).replace(/^(\d{1,2})\/(\d{4})$/, (x, m, y) => `${THANG[m - 1].slice(0, 3)} ${y}`);
   const tien = s => String(s).replace(/\./g, ','), pt = s => String(s).replace(',', '.'), so = (n, x) => `${n} ${x}${+n === 1 ? '' : 's'}`;
   const TEN = {
-    'Ngày': 'Day', 'Tháng': 'Month', 'Năm': 'Year', 'Kỳ': 'Period', 'Lần': 'Time', 'Tuần': 'Week', 'Set': 'Set', 'Bộ': 'Set', 'Cái': 'Piece', 'Chiếc': 'Piece', 'Đôi': 'Pair', 'Buổi': 'Session', 'Suất': 'Serving', 'Quyển': 'Book',
+    'Ngày': 'Day', 'Tháng': 'Month', 'Năm': 'Year', 'Kỳ': 'Period', 'Lần': 'Occasion', 'Tuần': 'Week', 'Set': 'Set', 'Bộ': 'Set', 'Cái': 'Piece', 'Chiếc': 'Piece', 'Đôi': 'Pair', 'Buổi': 'Session', 'Suất': 'Serving', 'Quyển': 'Book',
     'Phí phát triển trường': 'School development fee', 'Phí học liệu và hoạt động ngoại khóa': 'Learning materials and extracurricular activities fee',
     'Phí xe buýt': 'School bus fee', 'Phí nộp học phí muộn': 'Late payment fee', 'CLB thứ 7': 'Saturday club', 'Phí khác': 'Other fees', 'Hoàn khác': 'Other refunds', 'Voucher Đại sứ': 'Ambassador voucher',
     'Phí đăng ký (nộp 1 lần duy nhất, không hoàn lại)': 'Registration fee (one-time, non-refundable)', 'Phí đặt cọc (nộp 1 lần duy nhất)': 'Deposit (one-time)', 'Phí đồ dùng cá nhân, đồng phục cơ bản': 'Personal supplies and basic uniform fee',
@@ -27,7 +27,7 @@
     [`Học phí gói 3 tháng, lần đầu đóng đến hết quý \\((\\d+) tháng\\)`, (t, n) => `Tuition, 3-month plan, first payment to the end of the quarter (${so(n, 'month')})`],
     [`Học phí đóng (\\d+) tháng, đến hết ${D}`, (t, n, d) => `Tuition for ${so(n, 'month')}, until ${ngay(d)}`],
     [`Học phí trọn gói (\\d+) tháng`, (t, n) => `Tuition package, ${so(n, 'month')}`],
-    [`Phí dịch vụ bán trú từ ${D} đến ${D}`, (t, a, b) => `Meals and boarding fee from ${ngay(a)} to ${ngay(b)}`],
+    [`Phí dịch vụ bán trú từ ${D} đến ${D}`, (t, a, b) => `Meals and day care fee from ${ngay(a)} to ${ngay(b)}`],
     [`Phí 1 tuần học trải nghiệm từ ngày ${D} đến ${D}`, (t, a, b) => `One-week trial fee from ${ngay(a)} to ${ngay(b)}`],
     [`Phí xe buýt thu thêm kỳ trước \\(tháng ${M} - ${M}, đăng ký thêm\\)`, (t, a, b) => `School bus fee, additional charge for the previous period (${thang(a)} – ${thang(b)}, late registration)`],
     [`Phí xe buýt hoàn theo quyết định của trường \\(tháng ${M} - ${M}\\)`, (t, a, b) => `School bus fee refund approved by the school (${thang(a)} – ${thang(b)})`],
@@ -36,9 +36,9 @@
     [`Đồng phục: (.+)`, (t, x) => `Uniform: ${t(x)}`],
     [`Phí trông muộn \\((.+)-(.+)\\)`, (t, a, b) => `Late pick-up fee (${[a, b].map(x => { const [h, m] = x.split('h'); return `${h}:${m || '00'}`; }).join(' – ')})`],
     [`Phí khác \\((.+)\\)`, (t, x) => `Other fees (${t(x)})`], [`Hoàn khác \\((.+)\\)`, (t, x) => `Other refunds (${t(x)})`],
-    [`Phí bán trú hoàn ngày nghỉ có phép, nghỉ lễ \\(tháng ${M}(?: - ${M})?\\)`, (t, a, b) => `Meals and boarding refund for notified absences and public holidays (${thang(a)}${b ? ' – ' + thang(b) : ''})`],
-    [`Phí bán trú (điều chỉnh|hoàn bổ sung) ngày nghỉ của tháng (.+) \\(chưa tính ở biểu phí trước\\)`, (t, x, m) => `Meals and boarding ${x === 'điều chỉnh' ? 'adjustment' : 'additional refund'} for absences in ${m.split(', ').map(thang).join(', ')} (not included in the previous notice)`],
-    [`Phí bán trú (thu thêm|hoàn) theo số ngày ăn thực tế \\(tháng ${M}(?: - ${M})?\\)`, (t, x, a, b) => `Meals and boarding ${x === 'hoàn' ? 'refund' : 'additional charge'} based on actual days (${thang(a)}${b ? ' – ' + thang(b) : ''})`],
+    [`Phí bán trú hoàn ngày nghỉ có phép, nghỉ lễ \\(tháng ${M}(?: - ${M})?\\)`, (t, a, b) => `Meals and day care refund for notified absences and public holidays (${thang(a)}${b ? ' – ' + thang(b) : ''})`],
+    [`Phí bán trú (điều chỉnh|hoàn bổ sung) ngày nghỉ của tháng (.+) \\(chưa tính ở biểu phí trước\\)`, (t, x, m) => `Meals and day care ${x === 'điều chỉnh' ? 'adjustment' : 'additional refund'} for absences in ${m.split(', ').map(thang).join(', ')} (not included in the previous notice)`],
+    [`Phí bán trú (thu thêm|hoàn) theo số ngày ăn thực tế \\(tháng ${M}(?: - ${M})?\\)`, (t, x, a, b) => `Meals and day care ${x === 'hoàn' ? 'refund' : 'additional charge'} based on actual days (${thang(a)}${b ? ' – ' + thang(b) : ''})`],
     [`(.+) \\(giá ([\\d.]+), giảm ([\\d.]+)(?:: (.+))?\\)`, (t, x, a, b, u) => `${t(x)} (price ${tien(a)}, discount ${tien(b)}${u ? ': ' + u.split(', ').map(t).join(', ') : ''})`],
     [`(.+): giảm ([\\d.]+)đ (phí đặt cọc|phí đăng ký|phí đồng phục|phí học trải nghiệm)`, (t, x, a, k) => `${t(x)}: VND ${tien(a)} off the ${TEN[k]}`],
     [`Anh chị em cùng đóng (\\d+) tháng`, (t, n) => `Sibling discount (both children on the ${n}-month plan)`],
