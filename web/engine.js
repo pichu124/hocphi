@@ -349,13 +349,16 @@
     if (!out.dcDays) out.thieuAn = out.daThuBT ? out.thieuAn : [];
     /* Ngày nghỉ có phép nhập (hoặc sửa) sau khi tháng đó đã được hoàn ở kỳ trước: chỉ hoàn phần chưa hoàn, mỗi ngày đúng 1 lần.
        data.cpDaHoan = {'2027-01': số ngày các kỳ trước đã hoàn}; out.cpThang ghi số ngày kỳ này hoàn cho từng tháng. */
-    out.cpMuon = 0; out.thangMuon = [];
+    /* Hoàn theo đơn giá phụ huynh đã nộp cho tháng đó (trường chốt 01/01/2027). data.giaBT = {'2027-01': đơn giá lúc thu}; tháng không có biểu phí trong phần mềm thì theo giá hiện tại */
+    const giaThang = key => num((data.giaBT || {})[key]) || C.tienAn;
+    out.giaHoan = giaThang(Object.keys(out.cpThang).find(k => num((data.giaBT || {})[k])));
+    out.cpMuon = 0; out.thangMuon = []; out.muonGia = [];
     if (coKy) for (const [key, da] of Object.entries(data.cpDaHoan || {})) if (!(key in out.cpThang)) {
-      const d = num((ta[key] || {}).cp) - num(da); if (d) { out.cpMuon += d; out.thangMuon.push(key); out.cpThang[key] = d; }
+      const d = num((ta[key] || {}).cp) - num(da); if (d) { const gia = giaThang(key), g = out.muonGia.find(x => x.gia === gia); out.cpMuon += d; out.thangMuon.push(key); out.cpThang[key] = d; if (g) { g.ngay += d; g.thang.push(key); } else out.muonGia.push({ gia, ngay: d, thang: [key] }); }
     }
     cp += P('adjCP') + out.cpMuon;
     out.cpDays = cp;
-    out.hoanBT = (cp + out.dcDays) * C.tienAn;
+    out.hoanBT = (cp - out.cpMuon + out.dcDays) * out.giaHoan + sum(out.muonGia, x => x.ngay * x.gia);
     out.hoanKhac = P('hoan'); out.hoanND = ps.map(x => x.hoanND).filter(Boolean).join(', ');
     out.tongHoan = out.hoanBT + out.hoanKhac + Math.max(0, -out.busDC);
     out.phaiNop = out.tongThu - out.tongHoan;

@@ -306,3 +306,13 @@ test('biểu phí không có dòng học phí 0đ: tổng số lượng × đơn
     assert.equal(b.hpLines.reduce((s, l) => s + l.qty * l.price, 0), b.hp, nhapHoc);
   }
 });
+test('hoàn tiền ăn theo đơn giá phụ huynh đã nộp, không theo giá mới', () => {
+  const X = { '2026-12': { cp: 2 }, '2027-01': { cp: 10 }, '2027-02': { cp: 1 } }, d = { tienan: { X }, giaBT: { '2026-12': 75000, '2027-01': 80000, '2027-02': 80000, '2027-03': 80000 } };
+  let b = tinh('HK', 'Q2', {}, d); assert.deepEqual([b.giaHoan, b.hoanBT, b.banTru / b.btDays], [80000, 880000, 85000]);
+  b = tinh('HK', 'Q2', {}, { ...d, cpDaHoan: { '2026-12': 1 } });   // tháng 12 nhập muộn 1 ngày: hoàn theo giá tháng 12
+  assert.deepEqual([b.cpMuon, b.hoanBT, b.muonGia], [1, 955000, [{ gia: 75000, ngay: 1, thang: ['2026-12'] }]]);
+  assert.equal(tinh('HK', 'Q2', {}, { tienan: { X } }).hoanBT, 935000);   // kỳ trước không có trong phần mềm: giá hiện tại
+});
+test('nghỉ giữa tháng vẫn thu trọn học phí tháng đó', () => {
+  const b = tinh('HK', 'Q1', { nghiDuKien: '2027-02-10' }); assert.deepEqual([b.O, b.hp], [2, 21000000]);
+});

@@ -170,3 +170,14 @@ test('kỳ đã chốt: kế toán chỉ ghi lại được lần xuất biểu 
   assert.equal((await ghi(kt, p, { ...d, cuoi: '2027-04-30', daXuat: {} }, rev()))[0], 403);
   assert.equal((await ghi(kt, p, null, rev()))[0], 403);
 });
+test('tuyển sinh không sửa, xóa phiếu của người khác', async () => {
+  for (const [t, h] of [['sale-a', 'Sale A'], ['sale-b', 'Sale B']]) kho.taoNguoi({ tenDn: t, hoTen: h, vaiTro: 'tuyen_sinh', coSo: ['FLC'], mk: MK });
+  const a = (await vao('sale-a')).ck, b = (await vao('sale-b')).ck, kt = (await vao('ktoan')).ck, p = 'cs/FLC/tuvan/PA', d = { ten: 'Bé', maHS: '', chu: 'sale-a', nguoi: 'Sale A' }, rev = q => kho.doc(q).rev;
+  assert.equal((await ghi(b, p, d))[0], 403);   // không lập phiếu đứng tên người khác
+  assert.equal((await ghi(a, p, d))[0], 200);
+  assert.equal((await ghi(b, p, { ...d, chu: 'sale-b' }, rev(p)))[0], 403); assert.equal((await ghi(b, p, null, rev(p)))[0], 403);
+  assert.equal((await ghi(kt, p, { ...d, ten: 'Bé 2' }, rev(p)))[0], 200);
+  assert.equal((await ghi(a, p, { ...d, ten: 'Bé 3' }, rev(p)))[0], 200);
+  kho.napNhieu({ 'cs/FLC/tuvan/PB': { ten: 'Cũ', maHS: '', nguoi: 'Sale A' } }, 'thu');   // phiếu cũ chỉ có họ tên
+  assert.equal((await ghi(b, 'cs/FLC/tuvan/PB', null, rev('cs/FLC/tuvan/PB')))[0], 403); assert.equal((await ghi(a, 'cs/FLC/tuvan/PB', null, rev('cs/FLC/tuvan/PB')))[0], 200);
+});

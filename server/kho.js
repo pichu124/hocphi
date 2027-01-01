@@ -114,6 +114,8 @@ function moKho(file) {
     if (u.vaiTro === 'tuyen_sinh') {
       if (bang !== 'tuvan') throw new LoiKho(403, 'Tuyển sinh chỉ được ghi phiếu tư vấn');
       if (((doc(p) || {}).data || {}).maHS || (data || {}).maHS) throw new LoiKho(403, 'Phiếu này đã chuyển thành học sinh, không sửa được');
+      // phiếu của ai người đó sửa, xóa (trường chốt 01/01/2027); phiếu cũ chưa ghi tên đăng nhập thì so họ tên
+      for (const d of [(doc(p) || {}).data, data]) if (d && (d.chu ? d.chu !== u.tenDn : d.nguoi && d.nguoi !== u.hoTen)) throw new LoiKho(403, `Phiếu do ${d.nguoi || d.chu} lập, bạn chỉ xem được`);
       return;
     }
     if (u.vaiTro !== 'ke_toan') throw new LoiKho(403, 'Không có quyền');

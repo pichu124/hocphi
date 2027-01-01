@@ -93,7 +93,7 @@ Ngày lưu dạng chuỗi `YYYY-MM-DD`, tiền là số nguyên đồng.
 | `chu_truong` | Mọi việc ở các cơ sở được giao |
 | `ke_toan` | Ghi mọi mục, trừ Cài đặt (chỉ được thêm tên ưu đãi mới vào danh mục). Không xóa hồ sơ, khoản thu, sổ ăn. Không mở lại hay sửa kỳ, phiếu quyết toán đã chốt (chỉ được chốt bổ sung bé mới và ghi lần xuất biểu phí) |
 | `quan_ly` | Xem tất cả, chỉ ghi và khóa Sổ tiền ăn |
-| `tuyen_sinh` | Chỉ thấy trang Biểu phí nhập học; đọc cài đặt phí (không có phần MISA, chữ ký) và phiếu tư vấn, chỉ ghi phiếu tư vấn. Không xem được học sinh, công nợ |
+| `tuyen_sinh` | Chỉ thấy trang Biểu phí nhập học; đọc cài đặt phí (không có phần MISA, chữ ký) và phiếu tư vấn, chỉ sửa, xóa phiếu tư vấn do mình lập (`chu` = tên đăng nhập người lập), phiếu của người khác chỉ xem. Không xem được học sinh, công nợ |
 
 - Mỗi người một tài khoản, chủ trường quản lý ở trang Tài khoản (`/api/tai-khoan`), chỉ trong các cơ sở mình được giao. Phiên hết hạn sau 12 giờ.
 - Mọi lần ghi/xóa đều vào nhật ký kèm giá trị trước và sau: `quan-tri nhat-ky cs/FLC/hs/A01`.
