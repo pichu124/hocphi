@@ -316,3 +316,12 @@ test('hoàn tiền ăn theo đơn giá phụ huynh đã nộp, không theo giá 
 test('nghỉ giữa tháng vẫn thu trọn học phí tháng đó', () => {
   const b = tinh('HK', 'Q1', { nghiDuKien: '2027-02-10' }); assert.deepEqual([b.O, b.hp], [2, 21000000]);
 });
+test('nhập học vào cuối tuần cuối tháng: gói tính từ tháng sau, đủ số tháng', () => {
+  const f = (ky, h) => { const b = tinh('HK', ky, h); return [b.O, HP.toS(b.J), b.O ? HP.toS(b.N) : '', b.hp]; };
+  assert.deepEqual(f('Q1', { ky: 12, nhapHoc: '2027-01-30' }), [12, '2027-02-01', '2028-01-31', 113400000]);
+  assert.deepEqual(f('Q1', { ky: 12, nhapHoc: '2027-01-29' }).slice(0, 3), [12, '2027-01-29', '2027-12-31']);   // thứ Sáu: còn 1 ngày học, tính từ tháng 1
+  assert.deepEqual(f('Q1', { ky: 3, nhapHoc: '2027-01-30' }), [2, '2027-02-01', '2027-03-31', 21000000]);
+  // tháng sau rơi sang quý khác: gói 12 vẫn thu ngay lúc nhập học, bé đóng theo tháng thì chờ kỳ của tháng đó
+  const C = HP.ctx(mau('HK'), 'HK', { id: 'a', ten: 'a', dau: '2028-07-01', cuoi: '2028-09-30' }), g = ky => { const b = HP.billing(C, { ma: 'X', trangThai: 'Đang học', ngaySinh: '2025-03-01', hpGoc: 10500000, ky, nhapHoc: '2028-09-30' }, { lichsu: [] }); return [b.O, HP.toS(b.J), HP.toS(b.N)]; };
+  assert.deepEqual(g(12), [12, '2028-10-01', '2029-09-30']); assert.equal(g(1)[0], 0);
+});

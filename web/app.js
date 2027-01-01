@@ -292,7 +292,7 @@ function calc() {
         }
         const p = bt[h.ma];
         if (p && (C.thang || p.den >= (K.truocTu || ''))) truoc = Object.assign(truoc || {}, p);
-        const rieng = !(K.chonKy || {})[h.ma] && HP.kyRieng(C, h, Math.max(C.dau, paid[h.ma] + 1, HP.toN(h.nhapHoc)));   // kỳ đóng khác đang có hiệu lực
+        const rieng = !(K.chonKy || {})[h.ma] && HP.kyRieng(C, h, Math.max(C.dau, paid[h.ma] + 1, HP.batDauHP(h)));   // kỳ đóng khác đang có hiệu lực
         const chon = rieng ? '' : chonCua(K, h), hk = Object.assign({}, h, rieng ? { ky: num(h.ky) } : { ky: goiCua(K, h) }, (K.chonKy || {})[h.ma] ? { dongTu: h.dongDen ? '9999-12-31' : '' } : {}), act = h.trangThai === 'Đang học';
         if (C.thang && p && p.den >= K.cuoi) hk.ky = 0;   // quý này bé đã chọn gói 3/6/12: kỳ tháng chỉ còn phát sinh
         const d1 = Object.assign({ lichsu: [{ ma: h.ma, den: HP.toS(paid[h.ma]) }], truoc, btDaThu: p ? p.den : '', phiNHXong: nhXong[h.ma], cpDaHoan: { ...cpDa[h.ma] }, giaBT: { ...giaBT[h.ma] } }, data);
@@ -1593,7 +1593,7 @@ function toBieuPhi(v, K, l) {
   const cf = S.cfg, { I, II, B, N = [] } = v.lines || { I: [], II: [], B: [] }, T = L => L.reduce((s, r) => s + r[4], 0);
   const noTruoc = v.frozen ? num(v.noTruoc) : (l ? l.noTruoc : 0), h = hsByMa(v.ma) || {};
   const pa = v.pa && v.chuaChon ? v.pa.filter((p, i, a) => a.findIndex(x => x.soThang === p.soThang) === i) : null;
-  const tong = num(v.phaiNop) + noTruoc, khongNop = !pa && tong < 1, hn = hanNop(K, v.ma, l ? l.tong : tong);
+  const tong = num(v.phaiNop) + noTruoc, da = !pa && l && num(l.daNop) >= 1 ? num(l.daNop) : 0, con = tong - da, khongNop = !pa && con < 1, hn = hanNop(K, v.ma, l ? l.tong : tong);
   const row = r => `<tr><td>${esc(chuIn(r[0]))}</td><td class="c">${esc(chuIn(r[1]))}</td><td class="c">${r[2] === '' ? '' : esc(nn(String(r[2]).replace('.', ','), String(r[2])))}</td><td class="r">${r[3] === '' ? '' : tienIn(r[3])}</td><td class="r">${tienIn(r[4])}</td></tr>`;
   const sec = (t, x, cls = 'sec') => `<tr class="${cls}"><td colspan="4">${t}</td><td class="r">${x === '' ? '' : tienIn(x)}</td></tr>`;
   const Ih = pa ? I.filter(r => !/^Học phí /.test(r[0])) : I;   // 3 phương án: học phí tách ra bảng riêng
@@ -1606,7 +1606,7 @@ function toBieuPhi(v, K, l) {
   const daDong = v.paidTo && v.paidTo >= K.dau;
   const bang = !pa || Ih.length || II.length || B.length || N.length ? `<table class="bp-b"><tr class="hdr"><td>${pa ? nn('Các khoản khác của kỳ này', 'Other fees for this period') : nn('Nội dung', 'Description')}</td><td class="c">${nn('Đơn vị', 'Unit')}</td><td class="c">${nn('Số lượng', 'Quantity')}</td><td class="r">${nn('Mức phí', 'Rate')}</td><td class="r">${nn('Thành tiền', 'Amount')}</td></tr>
   ${nhom.filter(x => !pa || x.dong.length).map(x => sec(pa && x.chu === '(A)' ? nn('Các khoản phí định kỳ, chưa gồm học phí', 'Regular fees, excluding tuition') : `${x.ten} ${x.chu}`, pa && x.chu === '(A)' ? T(Ih) : x.tien || '0', x.dau < 0 ? 'sec hoan' : 'sec') + x.dong.map(row).join('')).join('')}
-  ${pa ? '' : sec(dongTong(tong), Math.abs(tong), 'tot')}</table>` : '';
+  ${pa ? '' : sec(dongTong(tong), Math.abs(tong), 'tot')}${da ? sec(nn('Đã nộp', 'Already paid'), da) + sec(con <= -1 ? nn('NỘP THỪA, CHUYỂN SANG KỲ SAU', 'OVERPAID, CARRIED FORWARD') : nn('CÒN PHẢI NỘP', 'BALANCE DUE'), con >= 1 || con <= -1 ? Math.abs(con) : '0', 'tot') : ''}</table>` : '';
   const hang = (t, f, cls = '') => `<tr class="${cls}"><td>${t}</td>${pa.map(p => `<td class="${cls ? 'r' : ''}">${f(p)}</td>`).join('')}</tr>`;
   const bangPA = !pa ? '' : `<table class="bp-b bp-pa"><tr class="hdr"><td>${pa.length > 1 ? nn('Phụ huynh chọn 1 phương án', 'Please choose one option') : nn('Gói đóng học phí', 'Payment plan')}</td>${pa.map(p => `<td class="c">${nn(`ĐÓNG ${p.k} THÁNG`, `${p.k}-MONTH PLAN`)}</td>`).join('')}</tr>
   ${hang(nn('Thời gian học phí', 'Tuition period'), p => `${nn('Từ', 'From')} ${ngayIn(p.hpTu)} ${nn('đến', 'to')} ${ngayIn(p.hpDen)}${p.soThang !== p.k ? `<br><small>(${p.soThang} ${nn('tháng', p.soThang === 1 ? 'month' : 'months')})</small>` : ''}`)}
@@ -1620,8 +1620,8 @@ function toBieuPhi(v, K, l) {
   <div class="bp-tin"><div><div>${nn('Họ tên bé', 'Student')}: <b class="bp-be">${esc(v.ten)}</b></div><div>${nn('Lớp', 'Class')}: <b>${esc(chuPhu(v.lop))}</b></div>${goc ? `<div>${nn('Học phí cơ bản', 'Standard tuition')}: <b>${dongIn(goc)}${nn('/tháng', '/month')}</b></div>` : ''}${daDong ? `<div class="bp-xanh">${nn('Học phí đã đóng đến ngày', 'Tuition paid until')} <b>${ngayIn(v.paidTo)}</b></div>` : ''}</div>
   <div>${pa ? `<b>${nn('Gói đóng học phí', 'Payment plan')}:</b> ${pa.length > 1 ? nn(`phụ huynh chọn ${pa.map(p => p.k).join(', ').replace(/, (\d+)$/, ' hoặc $1')} tháng ở bảng dưới`, `please choose ${pa.map(p => p.k).join(', ').replace(/, (\d+)$/, ' or $1')} months in the table below`) : nn('xem bảng dưới', 'see the table below')}` : v.soThang ? `<div>${nn('Học phí kỳ này', 'Tuition covered')}: <b>${nn('từ', 'from')} ${ngayIn(v.hpTu)} ${nn('đến', 'to')} ${ngayIn(v.hpDen)}</b></div><div><b>${nn('Ưu đãi học phí', 'Tuition discounts')}:</b></div>${khoiUuDai(v.udDoan, v.ud) || nn('Không có', 'None')}` : ''}</div></div>
   <div class="bp-dv">${nn('Đơn vị: VNĐ', 'Currency: VND')}</div>${bang}${bangPA}
-  ${chanGiay({ khongNop, tien: pa ? 0 : tong, noiDung: noiDungCK(v.ten, 'nộp học phí ' + chuKy(K.ten), 'nộp HP ' + chuKy(K.ten), h), ngay: K.ngayLap || K.dau,
-    luuY: (khongNop ? nn('<b>Kỳ này phụ huynh không cần nộp thêm.</b>', '<b>No payment is due for this period.</b>') : nn(`Phụ huynh vui lòng thanh toán chậm nhất ngày <b class="bp-do">${fd(hn.han)}</b>${hn.tu ? ` (5 ngày làm việc kể từ ngày xuất biểu phí ${fd(hn.tu)})` : ''}. Quá hạn, phí nộp muộn là <b class="bp-do">${money(cf.PhiNopMuon)}đ/ngày</b>.`,
+  ${chanGiay({ khongNop, tien: pa ? 0 : con, noiDung: noiDungCK(v.ten, 'nộp học phí ' + chuKy(K.ten), 'nộp HP ' + chuKy(K.ten), h), ngay: K.ngayLap || K.dau,
+    luuY: (khongNop && da ? nn('<b>Phụ huynh đã nộp đủ, không cần nộp thêm.</b>', '<b>Paid in full. No further payment is due.</b>') : khongNop ? nn('<b>Kỳ này phụ huynh không cần nộp thêm.</b>', '<b>No payment is due for this period.</b>') : nn(`Phụ huynh vui lòng thanh toán chậm nhất ngày <b class="bp-do">${fd(hn.han)}</b>${hn.tu ? ` (5 ngày làm việc kể từ ngày xuất biểu phí ${fd(hn.tu)})` : ''}. Quá hạn, phí nộp muộn là <b class="bp-do">${money(cf.PhiNopMuon)}đ/ngày</b>.`,
       `Please pay no later than <b class="bp-do">${ngayIn(hn.han)}</b>${hn.tu ? ` (5 working days from the date of this notice, ${ngayIn(hn.tu)})` : ''}. A late fee of <b class="bp-do">${dongIn(cf.PhiNopMuon)} per day</b> applies after this date.`)) + '<br>' + nn(`Phí bán trú được hoàn khi phụ huynh báo nghỉ <b>trước 7h sáng</b> ngày bé nghỉ, qua app Littlelives hoặc email của cơ sở.`,
       `Meals and day care fees are refunded for absences reported <b>before 7:00 am</b> on the day of absence, via the Littlelives app or the campus email.`) })}</div>`;
 }
